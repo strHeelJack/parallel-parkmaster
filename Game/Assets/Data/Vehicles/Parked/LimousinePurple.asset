@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7304789e98dbd24b89625c11d9bf9c6, type: 3}
+  m_Name: LimousinePurple
+  m_EditorClassIdentifier: Assembly-CSharp::ExpertParkmaster.Core.Vehicles.LimousinePurpleKind
+  vehicleId: limousine_purple
+  displayName: Purple Limousine
+  definition:
+    Archetype: 0
+    DisplayName: Purple Limousine
+    BodyWidthPx: 58
+    BodyHeightPx: 228
+    PixelsPerUnit: 32
+    Layout:
+      AxleToEndSpan: 0.25
+      HoodTrunkLengthMultiplier: 0.55
+      DriverLineFraction: 0.45
+    VisualStyle: 1
+    PixelArchetype: 4
+    PaletteId: 1
+    TruckStyle: 0
+    SkinTier: 0
+    UnlockId: 
+    ArtSource: 0
+    ExternalSpriteResourcePath: 
+    BodyColor: {r: 0.36, g: 0.12, b: 0.52, a: 1}
+    HoodMarkerColor: {r: 0.35, g: 0.82, b: 0.95, a: 1}
+    WindowColor: {r: 0.18, g: 0.38, b: 0.48, a: 1}
+    HeadlightColor: {r: 0.95, g: 0.92, b: 0.75, a: 1}
+    TaillightColor: {r: 0.85, g: 0.18, b: 0.22, a: 1}
+    IsDrivable: 1
+    WheelCount: 4
+    WeightScale: 1
+    ProceduralTuned: 1
+  vehiclePrefab: {fileID: 0}

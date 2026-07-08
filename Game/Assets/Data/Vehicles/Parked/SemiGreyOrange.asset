@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c66e3390a8819f943833eac3980141b8, type: 3}
+  m_Name: SemiGreyOrange
+  m_EditorClassIdentifier: Assembly-CSharp::ExpertParkmaster.Core.Vehicles.SemiGreyOrangeKind
+  vehicleId: semi_grey_orange
+  displayName: Regular Super Truck
+  definition:
+    Archetype: 0
+    DisplayName: Regular Super Truck
+    BodyWidthPx: 76
+    BodyHeightPx: 304
+    PixelsPerUnit: 32
+    Layout:
+      AxleToEndSpan: 0.18
+      HoodTrunkLengthMultiplier: 0.5
+      DriverLineFraction: 0.14
+    VisualStyle: 1
+    PixelArchetype: 5
+    PaletteId: 7
+    TruckStyle: 1
+    SkinTier: 0
+    UnlockId: 
+    ArtSource: 0
+    ExternalSpriteResourcePath: 
+    BodyColor: {r: 0.5, g: 0.52, b: 0.55, a: 1}
+    HoodMarkerColor: {r: 0.42, g: 0.44, b: 0.46, a: 1}
+    WindowColor: {r: 0.18, g: 0.22, b: 0.28, a: 1}
+    HeadlightColor: {r: 0.98, g: 0.95, b: 0.78, a: 1}
+    TaillightColor: {r: 0.88, g: 0.22, b: 0.1, a: 1}
+    IsDrivable: 1
+    WheelCount: 18
+    WeightScale: 1
+    ProceduralTuned: 1
+  vehiclePrefab: {fileID: 0}

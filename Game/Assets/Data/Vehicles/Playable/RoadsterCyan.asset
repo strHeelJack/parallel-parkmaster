@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 130631b7a15aac74a982718d4254749f, type: 3}
+  m_Name: RoadsterCyan
+  m_EditorClassIdentifier: Assembly-CSharp::ExpertParkmaster.Core.Vehicles.RoadsterCyanKind
+  vehicleId: roadster_cyan
+  displayName: Cyan Roadster
+  definition:
+    Archetype: 0
+    DisplayName: Cyan Roadster
+    BodyWidthPx: 52
+    BodyHeightPx: 126
+    PixelsPerUnit: 32
+    Layout:
+      AxleToEndSpan: 0.3
+      HoodTrunkLengthMultiplier: 0.78
+      DriverLineFraction: 0.4
+    VisualStyle: 1
+    PixelArchetype: 3
+    PaletteId: 5
+    TruckStyle: 0
+    SkinTier: 0
+    UnlockId: 
+    ArtSource: 0
+    ExternalSpriteResourcePath: 
+    BodyColor: {r: 0.18, g: 0.62, b: 0.72, a: 1}
+    HoodMarkerColor: {r: 0.14, g: 0.48, b: 0.56, a: 1}
+    WindowColor: {r: 0.12, g: 0.3, b: 0.38, a: 1}
+    HeadlightColor: {r: 0.95, g: 0.92, b: 0.75, a: 1}
+    TaillightColor: {r: 0.85, g: 0.18, b: 0.22, a: 1}
+    IsDrivable: 1
+    WheelCount: 4
+    WeightScale: 1
+    ProceduralTuned: 1
+  vehiclePrefab: {fileID: 0}

@@ -1,0 +1,73 @@
+using ExpertParkmaster.Core;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace ExpertParkmaster.UI
+{
+    /// <summary>
+    /// Title page: startup logos, Start, Options, rotating testimonials.
+    /// </summary>
+    public class TitleScreenController : MonoBehaviour
+    {
+        [SerializeField] private StartupLogoSequence logoSequence;
+        [SerializeField] private GameObject mainMenuRoot;
+        [SerializeField] private GameObject optionsPanel;
+        [SerializeField] private string vehicleSelectSceneName = SceneFlow.VehicleSelectScene;
+
+        private void Awake()
+        {
+            if (mainMenuRoot != null)
+            {
+                mainMenuRoot.SetActive(false);
+            }
+
+            if (optionsPanel != null)
+            {
+                optionsPanel.SetActive(false);
+            }
+        }
+
+        private void Start()
+        {
+            if (logoSequence != null)
+            {
+                logoSequence.Play(ShowMainMenu);
+            }
+            else
+            {
+                ShowMainMenu();
+            }
+        }
+
+        private void ShowMainMenu()
+        {
+            if (mainMenuRoot != null)
+            {
+                mainMenuRoot.SetActive(true);
+            }
+        }
+
+        public void OnStartPressed()
+        {
+            SceneManager.LoadScene(vehicleSelectSceneName);
+        }
+
+        public void OnOptionsPressed()
+        {
+            if (optionsPanel != null)
+            {
+                optionsPanel.SetActive(true);
+            }
+        }
+
+        public void OnOptionsClosePressed()
+        {
+            if (optionsPanel != null)
+            {
+                optionsPanel.SetActive(false);
+            }
+        }
+
+    }
+}

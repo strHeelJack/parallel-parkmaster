@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03a5a05b5b2621e40947878f1dca3a4c, type: 3}
+  m_Name: VehicleCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::ExpertParkmaster.Core.Vehicles.VehicleCatalogData
+  playableKinds:
+  - {fileID: 11400000, guid: babdd989ca74e91438ef096e5b838292, type: 2}
+  - {fileID: 11400000, guid: 741b4c0a9f9c4694f8ad823625f36741, type: 2}
+  - {fileID: 11400000, guid: 7f18fdac4b9062a48bd4d7080e43fe14, type: 2}
+  - {fileID: 11400000, guid: d6725d1f1ba844c428a348a17c0acab0, type: 2}
+  parkedKinds:
+  - {fileID: 11400000, guid: afb1858cb7d03fe49829cc485d519bf0, type: 2}
+  - {fileID: 11400000, guid: 266db93d2e912f94992743e0d46259c4, type: 2}
+  - {fileID: 11400000, guid: 5da13a697cdf2d94e80baeee107e0794, type: 2}
+  startingLives: 3

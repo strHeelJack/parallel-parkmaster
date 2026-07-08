@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1613034958a769444bca924ce619367f, type: 3}
+  m_Name: SemiBadass
+  m_EditorClassIdentifier: Assembly-CSharp::ExpertParkmaster.Core.Vehicles.SemiBadassKind
+  vehicleId: semi_badass
+  displayName: Badass 18-Wheeler
+  definition:
+    Archetype: 0
+    DisplayName: Badass 18-Wheeler
+    BodyWidthPx: 76
+    BodyHeightPx: 304
+    PixelsPerUnit: 32
+    Layout:
+      AxleToEndSpan: 0.18
+      HoodTrunkLengthMultiplier: 0.5
+      DriverLineFraction: 0.14
+    VisualStyle: 1
+    PixelArchetype: 5
+    PaletteId: 6
+    TruckStyle: 0
+    SkinTier: 0
+    UnlockId: 
+    ArtSource: 0
+    ExternalSpriteResourcePath: 
+    BodyColor: {r: 0.58, g: 0.6, b: 0.64, a: 1}
+    HoodMarkerColor: {r: 0.48, g: 0.5, b: 0.54, a: 1}
+    WindowColor: {r: 0.16, g: 0.22, b: 0.3, a: 1}
+    HeadlightColor: {r: 0.98, g: 0.95, b: 0.78, a: 1}
+    TaillightColor: {r: 0.9, g: 0.2, b: 0.14, a: 1}
+    IsDrivable: 1
+    WheelCount: 18
+    WeightScale: 1
+    ProceduralTuned: 1
+  vehiclePrefab: {fileID: 0}

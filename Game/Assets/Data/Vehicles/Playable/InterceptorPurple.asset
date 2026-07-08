@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f0448c8b099c09468f587e4ced66cd3, type: 3}
+  m_Name: InterceptorPurple
+  m_EditorClassIdentifier: Assembly-CSharp::ExpertParkmaster.Core.Vehicles.InterceptorPurpleKind
+  vehicleId: interceptor_purple
+  displayName: Purple Corolla Sedan
+  definition:
+    Archetype: 0
+    DisplayName: Purple Corolla Sedan
+    BodyWidthPx: 56
+    BodyHeightPx: 144
+    PixelsPerUnit: 32
+    Layout:
+      AxleToEndSpan: 0.22
+      HoodTrunkLengthMultiplier: 0.65
+      DriverLineFraction: 0.48
+    VisualStyle: 1
+    PixelArchetype: 0
+    PaletteId: 1
+    TruckStyle: 0
+    SkinTier: 0
+    UnlockId: 
+    ArtSource: 0
+    ExternalSpriteResourcePath: 
+    BodyColor: {r: 0.36, g: 0.12, b: 0.52, a: 1}
+    HoodMarkerColor: {r: 0.35, g: 0.82, b: 0.95, a: 1}
+    WindowColor: {r: 0.18, g: 0.38, b: 0.48, a: 1}
+    HeadlightColor: {r: 0.95, g: 0.92, b: 0.75, a: 1}
+    TaillightColor: {r: 0.85, g: 0.18, b: 0.22, a: 1}
+    IsDrivable: 1
+    WheelCount: 4
+    WeightScale: 1
+    ProceduralTuned: 1
+  vehiclePrefab: {fileID: 0}
