@@ -34,11 +34,21 @@ ExpertParkmaster/
   README.md
 ```
 
-## Private GitHub
+## Private GitHub + LFS
 
 Local git lives at this folder root. Do **not** commit `Game/Library/`.
 
-Create the empty **private** repo on GitHub (or GitHub Desktop), then:
+| File | Role |
+|------|------|
+| `.gitignore` | Drops Library, Temp, Logs, UserSettings, builds, secrets |
+| `.gitattributes` | **Git LFS** for images, sprites, audio, video, 3D, PDF |
+
+**LFS tracks:** `*.png/jpg/tga/psd/…`, `*.wav/mp3/ogg/…`, sprites under `Assets/Sprites/`, design PDFs, etc.  
+**Normal git (text):** `*.cs`, `*.meta`, `*.unity`, `*.prefab`, `*.asset`
+
+Requires [Git LFS](https://git-lfs.com/) (`git lfs install` once per machine).
+
+Create the empty **private** repo on GitHub (enable LFS on the account/org), then:
 
 ```powershell
 cd "C:\Users\str.Heel(Jack)\Desktop\Projects\ExpertParkmaster"
@@ -47,4 +57,4 @@ git branch -M main
 git push -u origin main
 ```
 
-Replace `<YOU>/<REPO>` with your private repo path.
+First push uploads LFS objects automatically. GitHub free LFS quota applies even on private repos.
