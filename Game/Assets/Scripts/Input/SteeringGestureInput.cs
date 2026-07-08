@@ -10,22 +10,34 @@ namespace ExpertParkmaster.Input
         [SerializeField] private CarInputAggregator inputAggregator;
         [SerializeField] private Training.TrainingModeManager trainingMode;
         [SerializeField] private float steerSensitivity = 1.5f;
+        private bool discreteOwnsSteering;
 
         public void Configure(CarInputAggregator aggregator, Training.TrainingModeManager modeManager)
         {
             inputAggregator = aggregator;
             trainingMode = modeManager;
+            discreteOwnsSteering = FindAnyObjectByType<DiscreteSteeringInput>() != null;
+        }
+
+        private void Start()
+        {
+            discreteOwnsSteering = FindAnyObjectByType<DiscreteSteeringInput>() != null;
         }
 
         private void Update()
         {
+            // Continuous drag-steer paused while DiscreteSteeringInput owns notches.
+            if (discreteOwnsSteering)
+            {
+                return;
+            }
+
             if (inputAggregator == null || trainingMode == null || !trainingMode.SteeringAllowed)
             {
                 return;
             }
 
 #if UNITY_EDITOR || UNITY_STANDALONE
-            // Keyboard steering is handled by DesktopLuxuryInput.
             if (UnityEngine.Input.touchCount == 0)
             {
                 return;

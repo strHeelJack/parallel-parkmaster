@@ -18,7 +18,8 @@ namespace ExpertParkmaster.Core
         [SerializeField] private float steerTorque = 16f;
         [SerializeField] private float steerSpeedThreshold = 0.06f;
         [SerializeField] private float parkingSteerTorque = 12f;
-        [SerializeField] private float steerResponse = 18f;
+        [Tooltip("How fast road-wheel graphics catch the steer input. Discrete notches ramp over 1s/half; keep this snappy so art tracks the ramp.")]
+        [SerializeField] private float steerResponse = 28f;
         [Tooltip("Multiplies bicycle yaw so parking-speed turns read like a real car, not a boat.")]
         [SerializeField] private float yawFeelMultiplier = 2.5f;
         [SerializeField] private float maxYawRate = 5.5f;

@@ -78,30 +78,8 @@ namespace ExpertParkmaster.Input
                 inputAggregator.SetBrake(1f);
             }
 
-            bool steeringAllowed = trainingMode == null || trainingMode.SteeringAllowed;
-            if (!steeringAllowed)
-            {
-                return;
-            }
-
-            float steer = 0f;
-            if (IsHeld(steerLeftKey) || IsHeld(KeyCode.LeftArrow))
-            {
-                steer = -1f;
-            }
-            else if (IsHeld(steerRightKey) || IsHeld(KeyCode.RightArrow))
-            {
-                steer = 1f;
-            }
-            else
-            {
-                steer = UnityEngine.Input.GetAxisRaw("Horizontal");
-            }
-
-            if (Mathf.Abs(steer) > 0.01f)
-            {
-                inputAggregator.SetSteer(steer);
-            }
+            // Continuous A/D hold steering disabled — DiscreteSteeringInput owns wheel notches
+            // (double-tap A/D, 1s per half-lock). Hold-to-steer discussed later.
         }
 
         private static bool IsHeld(KeyCode key)

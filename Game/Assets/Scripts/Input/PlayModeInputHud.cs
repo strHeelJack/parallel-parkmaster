@@ -9,16 +9,26 @@ namespace ExpertParkmaster.Input
     public class PlayModeInputHud : MonoBehaviour
     {
         [SerializeField] private CarInputAggregator aggregator;
+        private DiscreteSteeringInput discrete;
 
         private string status = "Click Game view, then W/S";
 
-        public void Configure(CarInputAggregator target) => aggregator = target;
+        public void Configure(CarInputAggregator target)
+        {
+            aggregator = target;
+            discrete = FindAnyObjectByType<DiscreteSteeringInput>();
+        }
 
         private void Update()
         {
             if (aggregator == null)
             {
                 aggregator = FindAnyObjectByType<CarInputAggregator>();
+            }
+
+            if (discrete == null)
+            {
+                discrete = FindAnyObjectByType<DiscreteSteeringInput>();
             }
 
             if (aggregator == null)
@@ -35,11 +45,20 @@ namespace ExpertParkmaster.Input
 
             bool w = UnityEngine.Input.GetKey(KeyCode.W);
             bool s = UnityEngine.Input.GetKey(KeyCode.S);
-            bool a = UnityEngine.Input.GetKey(KeyCode.A);
-            bool d = UnityEngine.Input.GetKey(KeyCode.D);
             float speed = aggregator.Car.Speed;
             float thr = aggregator.LastThrottle;
-            status = $"W:{w} S:{s} A:{a} D:{d}  thr:{thr:F1}  speed:{speed:F2}";
+            float steer = aggregator.LastSteer;
+
+            if (discrete != null)
+            {
+                status =
+                    $"W:{w} S:{s}  thr:{thr:F1}  speed:{speed:F2}\n" +
+                    $"WHEEL: {discrete.NotchLabel}  target:{discrete.TargetSteer:F1}  now:{discrete.CurrentSteer:F2}  (dbl-tap A/D)";
+            }
+            else
+            {
+                status = $"W:{w} S:{s}  thr:{thr:F1}  steer:{steer:F2}  speed:{speed:F2}";
+            }
         }
 
         private void OnGUI()
@@ -54,7 +73,7 @@ namespace ExpertParkmaster.Input
                 fontSize = 18,
                 normal = { textColor = Color.yellow }
             };
-            GUI.Label(new Rect(12f, 12f, 640f, 36f), status, style);
+            GUI.Label(new Rect(12f, 12f, 720f, 56f), status, style);
         }
     }
 }

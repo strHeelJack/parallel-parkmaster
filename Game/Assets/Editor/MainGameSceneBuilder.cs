@@ -103,6 +103,7 @@ namespace ExpertParkmaster.EditorTools
             var instructor = systemsRoot.AddComponent<VikingInstructorUI>();
             systemsRoot.AddComponent<SteeringGestureInput>();
             systemsRoot.AddComponent<DesktopLuxuryInput>();
+            systemsRoot.AddComponent<DiscreteSteeringInput>();
             systemsRoot.AddComponent<PlayModeInputHud>();
             systemsRoot.AddComponent<MusicCrossfader>();
 
@@ -146,6 +147,7 @@ namespace ExpertParkmaster.EditorTools
 
             systemsRoot.GetComponent<SteeringGestureInput>()?.Configure(aggregator, training);
             systemsRoot.GetComponent<DesktopLuxuryInput>()?.Configure(aggregator, training);
+            systemsRoot.GetComponent<DiscreteSteeringInput>()?.Configure(aggregator, training);
             systemsRoot.GetComponent<MusicCrossfader>()?.Configure(training);
 
             Text banner = CreateLabel(canvas.transform, "InstructorBanner", new Vector2(0.5f, 0.74f), new Vector2(920f, 64f), 20, string.Empty).GetComponent<Text>();

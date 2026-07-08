@@ -68,6 +68,16 @@ namespace ExpertParkmaster.Input
             }
         }
 
+        /// <summary>
+        /// Discrete / ramped steering must always win (including 0 and mid-lock),
+        /// otherwise LateUpdate would snap the road wheels back to center.
+        /// </summary>
+        public void SetSteerForced(float value)
+        {
+            steer = Mathf.Clamp(value, -1f, 1f);
+            steerWritten = true;
+        }
+
         private void LateUpdate()
         {
             float throttle = forward;

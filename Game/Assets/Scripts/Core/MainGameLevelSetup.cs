@@ -187,6 +187,19 @@ namespace ExpertParkmaster.Core
 
             FindFirstObjectByType<SteeringGestureInput>()?.Configure(aggregator, training);
             FindFirstObjectByType<DesktopLuxuryInput>()?.Configure(aggregator, training);
+            DiscreteSteeringInput discrete = FindFirstObjectByType<DiscreteSteeringInput>();
+            if (discrete == null)
+            {
+                // Older scenes: attach discrete wheel notches at runtime.
+                GameObject systems = GameObject.Find(SceneFlow.SystemsRoot);
+                if (systems != null)
+                {
+                    discrete = systems.AddComponent<DiscreteSteeringInput>();
+                }
+            }
+
+            discrete?.Configure(aggregator, training);
+            discrete?.ResetToStraight();
             FindFirstObjectByType<PlayModeInputHud>()?.Configure(aggregator);
         }
 
