@@ -16,7 +16,8 @@ C:\Users\str.Heel(Jack)\Desktop\Projects\ExpertParkmaster\        ← docs + lau
 - **Owner:** Jack
 - **Engine:** **Unity 6** (6000.5.2f1) + **C#** — confirmed ship target (Godot dropped 2026-07-04)
 - **Platform:** **portrait mobile** primary; desktop/editor for dev + luxury wheel
-- **Status:** Phase 1 loop in Unity 6 — title → select → parallel park. 2026-07-08: input merge fix (WASD/trackball no longer zeroed by idle touch pedals); Dynamic RB forced on spawn. Run **ParkMaster → Play Main Game**, test from **Game** tab.
+- **Status:** Phase 1 loop in Unity 6 — title → select → parallel park. 2026-07-08: input fix; snappier Ackermann + crawl steer; pivot tire overlays. **Private git** local at `Projects\ExpertParkmaster` (`main` @ initial commit) — push to private GitHub when remote exists.
+- **Git:** repo root = `Desktop\Projects\ExpertParkmaster` (not `Game/`). `Library/` ignored.
 
 ## Realm (anti-mix)
 
