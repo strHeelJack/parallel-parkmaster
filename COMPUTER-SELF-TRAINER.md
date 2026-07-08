@@ -32,21 +32,23 @@ No middle mouse needed: **Game tab + Play** is the real test.
 | Gas | **W**, scroll wheel up, trackball button 1 (left) | `GameSystems` → `Desktop Luxury Input` |
 | Reverse | **S**, scroll wheel down | same |
 | Brake | **Space**, trackball button 2 (right) | same |
-| Steer (discrete) | **Double-tap A** / **Double-tap D** (or ←/→) | `GameSystems` → `Discrete Steering Input` |
+| Steer (discrete) | **Press A** / **Press D** once per notch (or ←/→) | `GameSystems` → `Discrete Steering Input` |
 | Touch pedals | GAS / REV / BRAKE buttons (left side) | always work in Game view |
 
 ### Discrete wheel notches (road wheels)
 
 | Notch | Steer | How to get there |
 |-------|-------|------------------|
-| FULL LEFT | -1.0 | dbl-tap A twice from straight (via half) |
-| HALF LEFT | -0.5 | dbl-tap A once from straight |
-| STRAIGHT | 0 | start / dbl-tap toward center |
-| HALF RIGHT | +0.5 | dbl-tap D once from straight |
-| FULL RIGHT | +1.0 | dbl-tap D twice from straight |
+| FULL LEFT | -1.0 | A, A from straight (via half) |
+| HALF LEFT | -0.5 | A once from straight |
+| STRAIGHT | 0 | start / step back with opposite key |
+| HALF RIGHT | +0.5 | D once from straight |
+| FULL RIGHT | +1.0 | D, D from straight |
 
 **Timing:** 1 second per notch (straight→half = 1s, half→full = 1s, full lock from center = **2s**).  
-Hold-to-steer continuous is **off** for now — discuss later.
+**Single press** = one notch (Game-view reliable). Hold continuous steer is **off** for now.
+
+Console should log `[Wheels] Built 4 overlay tires…` and `[Steer] STRAIGHT → HALF RIGHT…` when working.
 
 **Inspector path:** Hierarchy → `GameSystems` → `Desktop Luxury Input` → expand key fields.
 

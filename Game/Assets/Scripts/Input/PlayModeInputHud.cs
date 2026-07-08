@@ -53,7 +53,7 @@ namespace ExpertParkmaster.Input
             {
                 status =
                     $"W:{w} S:{s}  thr:{thr:F1}  speed:{speed:F2}\n" +
-                    $"WHEEL: {discrete.NotchLabel}  target:{discrete.TargetSteer:F1}  now:{discrete.CurrentSteer:F2}  (dbl-tap A/D)";
+                    $"WHEEL: {discrete.NotchLabel}  target:{discrete.TargetSteer:F1}  now:{discrete.CurrentSteer:F2}  (tap A/D)";
             }
             else
             {

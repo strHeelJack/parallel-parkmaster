@@ -130,14 +130,23 @@ namespace ExpertParkmaster.Core.Vehicles
 
             root.AddComponent<SpriteRenderer>().sortingOrder = 1;
             root.AddComponent<BoxCollider2D>();
-            root.AddComponent<CarVehicle>().ApplyDefinition(kind.CreateDefinition());
-            root.AddComponent<CarWheelVisualizer>();
 
+            // Order matters: controller must exist before visualizer Awake caches it.
             if (drivable)
             {
                 EnsureDrivablePhysics(root);
                 root.AddComponent<CarController>();
             }
+
+            var vehicle = root.AddComponent<CarVehicle>();
+            // RequireComponent may auto-add CarWheelVisualizer; ensure one is present after controller.
+            if (root.GetComponent<CarWheelVisualizer>() == null)
+            {
+                root.AddComponent<CarWheelVisualizer>();
+            }
+
+            vehicle.ApplyDefinition(kind.CreateDefinition());
+            root.GetComponent<CarWheelVisualizer>()?.Rebuild();
 
             return root;
         }

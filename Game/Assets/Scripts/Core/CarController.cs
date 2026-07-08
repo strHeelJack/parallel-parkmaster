@@ -57,6 +57,8 @@ namespace ExpertParkmaster.Core
         public bool IsReversing => body != null && Vector2.Dot(body.linearVelocity, transform.up) < -0.15f;
         public CarWheelState WheelState => wheelState;
         public float FrontSteerAngleDegrees => wheelState.EquivalentSteerDegrees;
+        /// <summary>Current steer command -1..+1 (discrete notches ramp this over time).</summary>
+        public float SteerInput => steerInput;
 
         public void ResetTo(Vector3 worldPosition, float angleDegrees)
         {
@@ -116,7 +118,16 @@ namespace ExpertParkmaster.Core
         {
             throttleInput = Mathf.Clamp(throttle, -1f, 1f);
             brakeInput = Mathf.Clamp01(brake);
-            steerInput = steeringEnabled ? Mathf.Clamp(steer, -1f, 1f) : 0f;
+            // Always accept steer for wheel graphics; SteeringEnabled only gates body yaw torque.
+            steerInput = Mathf.Clamp(steer, -1f, 1f);
+            // DiscreteSteeringInput already ramps currentSteer — snap wheel angles 1:1.
+            UpdateWheelAnglesFromSteer();
+        }
+
+        private void Update()
+        {
+            // Keep road-wheel art in sync every frame (not only FixedUpdate / LateUpdate input).
+            UpdateWheelAnglesFromSteer();
         }
 
         private void FixedUpdate()
@@ -129,6 +140,21 @@ namespace ExpertParkmaster.Core
 
             ApplySteering();
             ClampSpeed();
+        }
+
+        /// <summary>
+        /// Road-wheel pivot angles follow steer input. Timing is owned by DiscreteSteeringInput
+        /// (1s per half-notch); we snap angles to the current command so art is never stuck at 0.
+        /// </summary>
+        private void UpdateWheelAnglesFromSteer()
+        {
+            RefreshAxleLayout();
+            targetWheelState = CarSteeringGeometry.ComputeWheelState(
+                steerInput,
+                steeringSpec,
+                axleLayout.TrackWidth,
+                Mathf.Max(0.35f, axleLayout.Wheelbase));
+            wheelState = targetWheelState;
         }
 
         private void ApplyWeightFeel()
@@ -187,19 +213,13 @@ namespace ExpertParkmaster.Core
 
         private void ApplySteering()
         {
-            if (!steeringEnabled)
+            // Wheel angles are updated in Update/SetInputs. This only turns the car body.
+            if (!steeringEnabled || Mathf.Abs(steerInput) <= 0.05f)
             {
                 return;
             }
 
-            if (Mathf.Abs(steerInput) <= 0.05f)
-            {
-                targetWheelState = CarWheelState.Straight;
-                wheelState = LerpWheelState(wheelState, targetWheelState, steerResponse * Time.fixedDeltaTime);
-                return;
-            }
-
-            // Parking inch-steer: Ackermann needs forward speed, so creep-rotate at low speed.
+            // Parking inch-steer: body yaw while creeping.
             if (Speed < steerSpeedThreshold)
             {
                 ApplyParkingSteer();
@@ -218,14 +238,6 @@ namespace ExpertParkmaster.Core
 
         private void ApplyParkingSteer()
         {
-            targetWheelState = CarSteeringGeometry.ComputeWheelState(
-                steerInput,
-                steeringSpec,
-                axleLayout.TrackWidth,
-                axleLayout.Wheelbase);
-            wheelState = LerpWheelState(wheelState, targetWheelState, steerResponse * Time.fixedDeltaTime);
-
-            // Creep-rotate about rear axle feel: stronger than pure bicycle at near-zero speed.
             float torque = parkingSteerTorque * steerInput * weightScale;
             body.AddTorque(-torque, ForceMode2D.Force);
             float maxParkYaw = maxYawRate * 0.65f;
@@ -234,21 +246,11 @@ namespace ExpertParkmaster.Core
 
         private void ApplyAckermannSteering()
         {
-            targetWheelState = CarSteeringGeometry.ComputeWheelState(
-                steerInput,
-                steeringSpec,
-                axleLayout.TrackWidth,
-                axleLayout.Wheelbase);
-
-            wheelState = LerpWheelState(wheelState, targetWheelState, steerResponse * Time.fixedDeltaTime);
-
             float signedSpeed = Vector2.Dot(body.linearVelocity, transform.up);
             float wheelbase = Mathf.Max(0.35f, axleLayout.Wheelbase);
             float steerRad = wheelState.EquivalentSteerDegrees * Mathf.Deg2Rad;
-            // Bicycle model × feel multiplier so crawl/roll turns match passenger-car lock response.
             float yawRate = signedSpeed * Mathf.Tan(steerRad) / wheelbase * yawFeelMultiplier;
 
-            // Low-speed blend: pure bicycle is too soft while inching into a bay.
             float crawlBlend = 1f - Mathf.Clamp01(Mathf.Abs(signedSpeed) / 1.4f);
             float crawlYaw = -steerInput * parkingSteerTorque * 0.22f * crawlBlend * weightScale;
             yawRate += crawlYaw;
