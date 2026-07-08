@@ -117,6 +117,9 @@ namespace ExpertParkmaster.Core.Vehicles
             {
                 controller.enabled = false;
             }
+
+            // Controller may have been added after visualizer Awake — force rebind + tire build.
+            instance.GetComponent<CarWheelVisualizer>()?.Rebuild();
         }
 
         private static GameObject BuildFromDefinition(
