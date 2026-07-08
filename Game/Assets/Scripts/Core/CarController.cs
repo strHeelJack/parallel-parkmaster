@@ -118,16 +118,47 @@ namespace ExpertParkmaster.Core
         {
             throttleInput = Mathf.Clamp(throttle, -1f, 1f);
             brakeInput = Mathf.Clamp01(brake);
-            // Always accept steer for wheel graphics; SteeringEnabled only gates body yaw torque.
+            // Body yaw uses this; wheel ART is set by SetDiscreteWheelSteer from DiscreteSteeringInput.
             steerInput = Mathf.Clamp(steer, -1f, 1f);
-            // DiscreteSteeringInput already ramps currentSteer — snap wheel angles 1:1.
-            UpdateWheelAnglesFromSteer();
         }
 
-        private void Update()
+        /// <summary>
+        /// Discrete parking lock: steer -1..+1 maps to real front-tire degrees.
+        /// Half lock = 50% of full degrees. This is what CarWheelVisualizer reads.
+        /// </summary>
+        public void SetDiscreteWheelSteer(float steer, float fullOuterDegrees, float fullInnerDegrees)
         {
-            // Keep road-wheel art in sync every frame (not only FixedUpdate / LateUpdate input).
-            UpdateWheelAnglesFromSteer();
+            steerInput = Mathf.Clamp(steer, -1f, 1f);
+            float abs = Mathf.Abs(steerInput);
+            if (abs < 0.001f)
+            {
+                wheelState = CarWheelState.Straight;
+                targetWheelState = wheelState;
+                return;
+            }
+
+            float sign = Mathf.Sign(steerInput);
+            float outer = sign * abs * fullOuterDegrees;
+            float inner = sign * abs * fullInnerDegrees;
+
+            // sign > 0 = turn right: left tire is inner (sharper).
+            // sign < 0 = turn left: right tire is inner.
+            float frontLeft;
+            float frontRight;
+            if (sign > 0f)
+            {
+                frontLeft = inner;
+                frontRight = outer;
+            }
+            else
+            {
+                frontLeft = outer;
+                frontRight = inner;
+            }
+
+            float equivalent = (frontLeft + frontRight) * 0.5f;
+            wheelState = new CarWheelState(frontLeft, frontRight, 0f, 0f, equivalent);
+            targetWheelState = wheelState;
         }
 
         private void FixedUpdate()
@@ -140,21 +171,6 @@ namespace ExpertParkmaster.Core
 
             ApplySteering();
             ClampSpeed();
-        }
-
-        /// <summary>
-        /// Road-wheel pivot angles follow steer input. Timing is owned by DiscreteSteeringInput
-        /// (1s per half-notch); we snap angles to the current command so art is never stuck at 0.
-        /// </summary>
-        private void UpdateWheelAnglesFromSteer()
-        {
-            RefreshAxleLayout();
-            targetWheelState = CarSteeringGeometry.ComputeWheelState(
-                steerInput,
-                steeringSpec,
-                axleLayout.TrackWidth,
-                Mathf.Max(0.35f, axleLayout.Wheelbase));
-            wheelState = targetWheelState;
         }
 
         private void ApplyWeightFeel()

@@ -3,9 +3,7 @@ using UnityEngine;
 namespace ExpertParkmaster.Core
 {
     /// <summary>
-    /// Four overlay tires — each pivots around its own center.
-    /// Front pair steers with Ackermann angles; rear stays fixed at 0°.
-    /// Body sprites for three-section cars skip baked wheels so these overlays are the truth.
+    /// Four overlay tires. Front pair pivots by CarController.WheelState degrees; rear fixed.
     /// </summary>
     [RequireComponent(typeof(CarVehicle))]
     public class CarWheelVisualizer : MonoBehaviour
@@ -22,10 +20,7 @@ namespace ExpertParkmaster.Core
         private CarController controller;
         private readonly Transform[] wheels = new Transform[4];
         private Sprite wheelSprite;
-        private CarWheelAxleLayout layout;
-        private CarSteeringSpec steeringSpec;
         private bool built;
-        private bool loggedMissing;
 
         private void Awake()
         {
@@ -44,35 +39,26 @@ namespace ExpertParkmaster.Core
         private void LateUpdate()
         {
             ResolveController();
-
             if (!built)
             {
                 BuildIfNeeded();
             }
 
-            if (!built)
+            if (!built || controller == null)
             {
                 return;
             }
 
-            // Prefer live controller wheel state; if controller was added after Awake we still
-            // re-resolve above. Fall back to computing angles from SteerInput directly.
-            if (controller != null)
-            {
-                ApplyWheelState(controller.WheelState);
-                // If physics has not written wheel state yet but steer is non-zero, drive art from input.
-                if (Mathf.Abs(controller.SteerInput) > 0.02f
-                    && Mathf.Abs(controller.WheelState.EquivalentSteerDegrees) < 0.5f)
-                {
-                    ApplyWheelState(ComputeFromSteer(controller.SteerInput));
-                }
-            }
+            CarWheelState state = controller.WheelState;
+            SetWheelAngle(0, state.FrontLeftDegrees);
+            SetWheelAngle(1, state.FrontRightDegrees);
+            SetWheelAngle(2, 0f);
+            SetWheelAngle(3, 0f);
         }
 
         public void Rebuild()
         {
             built = false;
-            loggedMissing = false;
             ResolveController();
             BuildIfNeeded();
         }
@@ -93,41 +79,29 @@ namespace ExpertParkmaster.Core
             }
 
             vehicle ??= GetComponent<CarVehicle>();
-            if (vehicle == null)
+            if (vehicle?.Definition == null)
             {
                 return;
             }
 
             CarDefinition definition = vehicle.Definition;
-            if (definition == null)
+            CarWheelAxleLayout layout = vehicle.AxleLayout;
+            if (!layout.UsesThreeSectionCar)
+            {
+                layout = CarWheelAxleLayout.FromDefinition(definition);
+            }
+
+            if (!layout.UsesThreeSectionCar || layout.TireDiameterWorld <= 0.01f)
             {
                 return;
             }
 
-            layout = vehicle.AxleLayout;
-            if (!layout.UsesThreeSectionCar || layout.TireDiameterWorld <= 0.01f)
-            {
-                // Still try a fallback layout from the definition for playable cars.
-                layout = CarWheelAxleLayout.FromDefinition(definition);
-                if (!layout.UsesThreeSectionCar)
-                {
-                    if (!loggedMissing)
-                    {
-                        Debug.LogWarning($"[Wheels] No axle layout on {name} — overlay tires skipped.");
-                        loggedMissing = true;
-                    }
-
-                    return;
-                }
-            }
-
-            steeringSpec = definition.SteeringSpec;
             CarPalette palette = definition.VisualStyle == CarVisualStyle.SpyHunter
                 ? CarPalette.Get(definition.PaletteId)
                 : CarPalette.FromLegacy(definition);
 
-            // Slightly oversized so pivot is obvious in portrait lot view.
-            float diameter = Mathf.Max(0.16f, layout.TireDiameterWorld * 1.15f);
+            // Larger + more elongated = lock angle is obvious at a glance.
+            float diameter = Mathf.Max(0.2f, layout.TireDiameterWorld * 1.4f);
             wheelSprite = CompassSquareSprites.CreateWheelSprite(diameter, palette.Wheel);
 
             Vector2[] locals =
@@ -144,20 +118,20 @@ namespace ExpertParkmaster.Core
             }
 
             built = true;
-            Debug.Log($"[Wheels] Built 4 overlay tires on {name} (diam={diameter:F2}).");
+            Debug.Log(
+                $"[Wheels] Built on {name}. " +
+                $"FL local={locals[0]} FR={locals[1]} diam={diameter:F2}");
         }
 
         private Transform EnsureWheel(string name, Vector2 localPosition)
         {
             Transform existing = transform.Find(name);
-            GameObject go;
-            if (existing != null)
+            GameObject go = existing != null
+                ? existing.gameObject
+                : new GameObject(name);
+
+            if (existing == null)
             {
-                go = existing.gameObject;
-            }
-            else
-            {
-                go = new GameObject(name);
                 go.transform.SetParent(transform, false);
                 go.AddComponent<SpriteRenderer>();
             }
@@ -167,25 +141,8 @@ namespace ExpertParkmaster.Core
             var renderer = go.GetComponent<SpriteRenderer>();
             renderer.sprite = wheelSprite;
             renderer.color = Color.white;
-            renderer.sortingOrder = 5;
+            renderer.sortingOrder = 8;
             return go.transform;
-        }
-
-        private CarWheelState ComputeFromSteer(float steerInput)
-        {
-            return CarSteeringGeometry.ComputeWheelState(
-                steerInput,
-                steeringSpec,
-                layout.TrackWidth,
-                layout.Wheelbase);
-        }
-
-        private void ApplyWheelState(CarWheelState state)
-        {
-            SetWheelAngle(0, state.FrontLeftDegrees);
-            SetWheelAngle(1, state.FrontRightDegrees);
-            SetWheelAngle(2, 0f);
-            SetWheelAngle(3, 0f);
         }
 
         private void SetWheelAngle(int index, float steerDegrees)
@@ -195,7 +152,7 @@ namespace ExpertParkmaster.Core
                 return;
             }
 
-            // Local Z rotation; forward tread notch faces +Y at 0°.
+            // Top-down: +Y hood, Z rotation steers. Negative Z = turn left on screen when car faces up.
             wheels[index].localRotation = Quaternion.Euler(0f, 0f, -steerDegrees);
         }
     }

@@ -199,6 +199,7 @@ namespace ExpertParkmaster.Core
             }
 
             discrete?.Configure(aggregator, training);
+            discrete?.BindPlayer(playerController);
             discrete?.ResetToStraight();
             FindFirstObjectByType<PlayModeInputHud>()?.Configure(aggregator);
         }

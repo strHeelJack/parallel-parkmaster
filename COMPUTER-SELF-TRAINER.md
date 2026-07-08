@@ -32,23 +32,23 @@ No middle mouse needed: **Game tab + Play** is the real test.
 | Gas | **W**, scroll wheel up, trackball button 1 (left) | `GameSystems` → `Desktop Luxury Input` |
 | Reverse | **S**, scroll wheel down | same |
 | Brake | **Space**, trackball button 2 (right) | same |
-| Steer (discrete) | **Press A** / **Press D** once per notch (or ←/→) | `GameSystems` → `Discrete Steering Input` |
+| Steer (discrete) | **Double-tap A** / **Double-tap D** (or ←/→) | `GameSystems` → `Discrete Steering Input` |
 | Touch pedals | GAS / REV / BRAKE buttons (left side) | always work in Game view |
 
 ### Discrete wheel notches (road wheels)
 
-| Notch | Steer | How to get there |
-|-------|-------|------------------|
-| FULL LEFT | -1.0 | A, A from straight (via half) |
-| HALF LEFT | -0.5 | A once from straight |
-| STRAIGHT | 0 | start / step back with opposite key |
-| HALF RIGHT | +0.5 | D once from straight |
-| FULL RIGHT | +1.0 | D, D from straight |
+| Meter | Notch | Steer | Art angles (full) | Input from straight |
+|-------|-------|-------|-------------------|---------------------|
+| `<LL>` | FULL LEFT | -1.0 | ~48° / 40° | **A,A** then **A,A** |
+| `<L>` | HALF LEFT | -0.5 | ~24° / 20° | **A,A** |
+| `<0>` | STRAIGHT | 0 | 0° | start |
+| `<R>` | HALF RIGHT | +0.5 | ~24° / 20° | **D,D** |
+| `<RR>` | FULL RIGHT | +1.0 | ~48° / 40° | **D,D** then **D,D** |
 
-**Timing:** 1 second per notch (straight→half = 1s, half→full = 1s, full lock from center = **2s**).  
-**Single press** = one notch (Game-view reliable). Hold continuous steer is **off** for now.
+**Double-tap only** (two presses within 0.4s) = one notch. Holding A/D does nothing for notches.  
+**Timing:** 1s per notch. Yellow HUD meter + `ART degrees FL/FR` must match.
 
-Console should log `[Wheels] Built 4 overlay tires…` and `[Steer] STRAIGHT → HALF RIGHT…` when working.
+When FULL LEFT and settled (`AT NOTCH`), FL/FR should read near **-40° / -48°**, not a few degrees.
 
 **Inspector path:** Hierarchy → `GameSystems` → `Desktop Luxury Input` → expand key fields.
 

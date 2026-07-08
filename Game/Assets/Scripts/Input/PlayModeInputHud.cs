@@ -4,14 +4,17 @@ using UnityEngine;
 namespace ExpertParkmaster.Input
 {
     /// <summary>
-    /// Editor-only overlay: confirms keyboard reached the car (Game tab + Play).
+    /// Yellow debug HUD — wheel notch meter + live tire degrees.
     /// </summary>
     public class PlayModeInputHud : MonoBehaviour
     {
         [SerializeField] private CarInputAggregator aggregator;
         private DiscreteSteeringInput discrete;
 
-        private string status = "Click Game view, then W/S";
+        private string line1 = "Click Game view";
+        private string line2 = string.Empty;
+        private string line3 = string.Empty;
+        private string line4 = string.Empty;
 
         public void Configure(CarInputAggregator target)
         {
@@ -33,31 +36,41 @@ namespace ExpertParkmaster.Input
 
             if (aggregator == null)
             {
-                status = "NO AGGREGATOR — ParkMaster → Play Main Game";
+                line1 = "NO AGGREGATOR — ParkMaster → Play Main Game";
+                line2 = line3 = line4 = string.Empty;
                 return;
             }
 
-            if (aggregator.Car == null)
+            CarController car = aggregator.Car;
+            if (car == null)
             {
-                status = "NO CAR BOUND — wait for spawn / rebuild MainGame";
+                line1 = "NO CAR BOUND — wait for spawn";
+                line2 = line3 = line4 = string.Empty;
                 return;
             }
 
             bool w = UnityEngine.Input.GetKey(KeyCode.W);
             bool s = UnityEngine.Input.GetKey(KeyCode.S);
-            float speed = aggregator.Car.Speed;
-            float thr = aggregator.LastThrottle;
-            float steer = aggregator.LastSteer;
+            line1 = $"GAS W:{w}  REV S:{s}  thr:{aggregator.LastThrottle:F1}  speed:{car.Speed:F2}";
 
             if (discrete != null)
             {
-                status =
-                    $"W:{w} S:{s}  thr:{thr:F1}  speed:{speed:F2}\n" +
-                    $"WHEEL: {discrete.NotchLabel}  target:{discrete.TargetSteer:F1}  now:{discrete.CurrentSteer:F2}  (tap A/D)";
+                string moving = discrete.IsMoving ? "MOVING…" : "AT NOTCH";
+                line2 = $"WHEEL {discrete.BuildMeterLine()}  {discrete.NotchLabel}  ({moving})";
+                line3 =
+                    $"target steer:{discrete.TargetSteer:+0.0;-0.0;0}  now:{discrete.CurrentSteer:+0.00;-0.00;0}  " +
+                    $"notch:{discrete.TargetNotch}/4  |  dbl-tap A=left  D=right  (1s/notch)";
+
+                CarWheelState ws = car.WheelState;
+                line4 =
+                    $"ART degrees  FL:{ws.FrontLeftDegrees:+0.0;-0.0;0}°  FR:{ws.FrontRightDegrees:+0.0;-0.0;0}°  " +
+                    $"(full lock should be ~{discrete.FullInnerLockDegrees:0}° / {discrete.FullOuterLockDegrees:0}°)";
             }
             else
             {
-                status = $"W:{w} S:{s}  thr:{thr:F1}  steer:{steer:F2}  speed:{speed:F2}";
+                line2 = "No DiscreteSteeringInput";
+                line3 = $"steer:{aggregator.LastSteer:F2}";
+                line4 = string.Empty;
             }
         }
 
@@ -70,10 +83,18 @@ namespace ExpertParkmaster.Input
 
             var style = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 18,
+                fontSize = 16,
+                fontStyle = FontStyle.Bold,
                 normal = { textColor = Color.yellow }
             };
-            GUI.Label(new Rect(12f, 12f, 720f, 56f), status, style);
+
+            float x = 10f;
+            float y = 8f;
+            float w = Screen.width - 20f;
+            GUI.Label(new Rect(x, y, w, 22f), line1, style);
+            GUI.Label(new Rect(x, y + 22f, w, 22f), line2, style);
+            GUI.Label(new Rect(x, y + 44f, w, 22f), line3, style);
+            GUI.Label(new Rect(x, y + 66f, w, 22f), line4, style);
         }
     }
 }
