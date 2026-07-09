@@ -13,6 +13,8 @@ namespace ExpertParkmaster.Core
         [SerializeField] private float maxForwardSpeed = 5.5f;
         [SerializeField] private float maxReverseSpeed = 3.5f;
         [SerializeField] private float brakeForce = 18f;
+        [Tooltip("How hard tires resist sliding sideways relative to the steered wheel heading.")]
+        [SerializeField] private float wheelLateralGrip = 18f;
 
         [Header("Steering")]
         [SerializeField] private float steerTorque = 16f;
@@ -54,11 +56,30 @@ namespace ExpertParkmaster.Core
 
         public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
         public Vector2 Velocity => body != null ? body.linearVelocity : Vector2.zero;
-        public bool IsReversing => body != null && Vector2.Dot(body.linearVelocity, transform.up) < -0.15f;
+        public bool IsReversing => body != null && Vector2.Dot(body.linearVelocity, WheelDriveDirection) < -0.15f;
         public CarWheelState WheelState => wheelState;
         public float FrontSteerAngleDegrees => wheelState.EquivalentSteerDegrees;
         /// <summary>Current steer command -1..+1 (discrete notches ramp this over time).</summary>
         public float SteerInput => steerInput;
+
+        /// <summary>
+        /// World-space direction the front tires point = car hood (+Y) rotated by lock angle.
+        /// W/S thrust and grip use this so gas follows the wheel, not only the body.
+        /// </summary>
+        public Vector2 WheelDriveDirection
+        {
+            get
+            {
+                Vector2 bodyForward = transform.up;
+                float steerDeg = wheelState.EquivalentSteerDegrees;
+                if (Mathf.Abs(steerDeg) < 0.01f)
+                {
+                    return bodyForward;
+                }
+
+                return (Quaternion.Euler(0f, 0f, steerDeg) * bodyForward).normalized;
+            }
+        }
 
         public void ResetTo(Vector3 worldPosition, float angleDegrees)
         {
@@ -163,14 +184,20 @@ namespace ExpertParkmaster.Core
 
         private void FixedUpdate()
         {
+            if (body == null)
+            {
+                return;
+            }
+
             ApplyBrake();
             if (brakeInput <= 0.05f)
             {
                 ApplyDrive();
             }
 
-            ApplySteering();
-            ClampSpeed();
+            ApplyWheelLateralGrip();
+            ApplySteeringYaw();
+            ClampSpeedAlongWheels();
         }
 
         private void ApplyWeightFeel()
@@ -206,8 +233,9 @@ namespace ExpertParkmaster.Core
             }
 
             body.WakeUp();
-            Vector2 forward = transform.up;
-            body.AddForce(forward * (driveForce * throttleInput * weightScale), ForceMode2D.Force);
+            // Thrust along the FRONT TIRE heading (not just car body +Y).
+            Vector2 driveDir = WheelDriveDirection;
+            body.AddForce(driveDir * (driveForce * throttleInput * weightScale), ForceMode2D.Force);
         }
 
         private void ApplyBrake()
@@ -227,73 +255,89 @@ namespace ExpertParkmaster.Core
                 brakeForce * brakeInput * Time.fixedDeltaTime);
         }
 
-        private void ApplySteering()
+        /// <summary>
+        /// Tires grip along their face: kill velocity perpendicular to wheel drive direction
+        /// so W/S tracks the lock angle instead of sliding sideways past the wheels.
+        /// </summary>
+        private void ApplyWheelLateralGrip()
         {
-            // Wheel angles are updated in Update/SetInputs. This only turns the car body.
-            if (!steeringEnabled || Mathf.Abs(steerInput) <= 0.05f)
+            Vector2 driveDir = WheelDriveDirection;
+            Vector2 vel = body.linearVelocity;
+            float along = Vector2.Dot(vel, driveDir);
+            Vector2 lateral = vel - driveDir * along;
+            if (lateral.sqrMagnitude < 0.0001f)
             {
                 return;
             }
 
-            // Parking inch-steer: body yaw while creeping.
-            if (Speed < steerSpeedThreshold)
-            {
-                ApplyParkingSteer();
-                return;
-            }
-
-            if (axleLayout.UsesThreeSectionCar)
-            {
-                ApplyAckermannSteering();
-                return;
-            }
-
-            float steerScale = Mathf.Clamp01(Speed / maxForwardSpeed);
-            body.AddTorque(-steerTorque * steerInput * steerScale * weightScale, ForceMode2D.Force);
+            // Critically damp sideways slip each physics step.
+            float grip = Mathf.Clamp01(wheelLateralGrip * Time.fixedDeltaTime);
+            body.linearVelocity = driveDir * along + lateral * (1f - grip);
         }
 
-        private void ApplyParkingSteer()
+        /// <summary>
+        /// Body yaw from bicycle model using actual tire lock degrees + speed along the wheels.
+        /// Car rotates into the turn as you gas with lock held.
+        /// </summary>
+        private void ApplySteeringYaw()
         {
-            float torque = parkingSteerTorque * steerInput * weightScale;
-            body.AddTorque(-torque, ForceMode2D.Force);
-            float maxParkYaw = maxYawRate * 0.65f;
-            body.angularVelocity = Mathf.Clamp(body.angularVelocity, -maxParkYaw, maxParkYaw);
-        }
+            if (!steeringEnabled)
+            {
+                return;
+            }
 
-        private void ApplyAckermannSteering()
-        {
-            float signedSpeed = Vector2.Dot(body.linearVelocity, transform.up);
+            float steerDeg = wheelState.EquivalentSteerDegrees;
+            if (Mathf.Abs(steerDeg) < 0.5f)
+            {
+                return;
+            }
+
+            Vector2 driveDir = WheelDriveDirection;
+            float signedSpeed = Vector2.Dot(body.linearVelocity, driveDir);
+            // Also count throttle crawl so inching in gear still yaws.
+            if (Mathf.Abs(signedSpeed) < steerSpeedThreshold && Mathf.Abs(throttleInput) > 0.05f)
+            {
+                signedSpeed = Mathf.Sign(throttleInput) * steerSpeedThreshold * 2f;
+            }
+
+            if (Mathf.Abs(signedSpeed) < 0.001f)
+            {
+                return;
+            }
+
             float wheelbase = Mathf.Max(0.35f, axleLayout.Wheelbase);
-            float steerRad = wheelState.EquivalentSteerDegrees * Mathf.Deg2Rad;
+            float steerRad = steerDeg * Mathf.Deg2Rad;
+            // Bicycle: ω = v * tan(δ) / L  (sign of steerDeg matches our wheel art / drive rotation).
             float yawRate = signedSpeed * Mathf.Tan(steerRad) / wheelbase * yawFeelMultiplier;
 
-            float crawlBlend = 1f - Mathf.Clamp01(Mathf.Abs(signedSpeed) / 1.4f);
-            float crawlYaw = -steerInput * parkingSteerTorque * 0.22f * crawlBlend * weightScale;
-            yawRate += crawlYaw;
+            // Extra assist at parking crawl so full-lock + W carves a clear arc.
+            if (Mathf.Abs(signedSpeed) < 1.2f && Mathf.Abs(throttleInput) > 0.05f)
+            {
+                yawRate += Mathf.Sign(steerDeg) * parkingSteerTorque * 0.08f * Mathf.Abs(throttleInput) * weightScale
+                    * Mathf.Sign(throttleInput);
+            }
 
             body.angularVelocity = Mathf.Clamp(yawRate, -maxYawRate, maxYawRate);
         }
 
-        private static CarWheelState LerpWheelState(CarWheelState from, CarWheelState to, float t)
+        private void ClampSpeedAlongWheels()
         {
-            float frontLeft = Mathf.Lerp(from.FrontLeftDegrees, to.FrontLeftDegrees, t);
-            float frontRight = Mathf.Lerp(from.FrontRightDegrees, to.FrontRightDegrees, t);
-            float rearLeft = Mathf.Lerp(from.RearLeftDegrees, to.RearLeftDegrees, t);
-            float rearRight = Mathf.Lerp(from.RearRightDegrees, to.RearRightDegrees, t);
-            float equivalent = CarSteeringGeometry.EquivalentSteerDegrees(frontLeft, frontRight);
-            return new CarWheelState(frontLeft, frontRight, rearLeft, rearRight, equivalent);
-        }
-
-        private void ClampSpeed()
-        {
-            float forwardSpeed = Vector2.Dot(body.linearVelocity, transform.up);
-            float cap = forwardSpeed >= 0f ? maxForwardSpeed : maxReverseSpeed;
-            if (body.linearVelocity.magnitude <= cap)
+            Vector2 driveDir = WheelDriveDirection;
+            float along = Vector2.Dot(body.linearVelocity, driveDir);
+            float cap = along >= 0f ? maxForwardSpeed : maxReverseSpeed;
+            if (Mathf.Abs(along) <= cap)
             {
+                // Still cap total speed if something pushed us sideways hard.
+                if (body.linearVelocity.magnitude > cap * 1.15f)
+                {
+                    body.linearVelocity = body.linearVelocity.normalized * cap;
+                }
+
                 return;
             }
 
-            body.linearVelocity = body.linearVelocity.normalized * cap;
+            Vector2 lateral = body.linearVelocity - driveDir * along;
+            body.linearVelocity = driveDir * (Mathf.Sign(along) * cap) + lateral;
         }
     }
 }
