@@ -30,6 +30,24 @@ Use this when tuning car feel, camera, or monetization.
 
 Thrust was aimed along **front tire heading** + grip perpendicular to that heading. That translates the whole car on a diagonal (skid), instead of **pivoting** about the rear axle. Experts (iforce2d, bicycle model) keep thrust on the body axis and encode turn as yaw about the rear.
 
+### Load transfer → planted rear tire (2026-07-08)
+
+Real chassis (vehicle dynamics lectures / RC weight-transfer notes):
+
+- **Lateral load transfer** ≈ \(m \cdot a_y \cdot h_{cg} / \text{track}\) — outer tires gain normal load in a forward corner.
+- **Longitudinal transfer** ≈ \(m \cdot a_x \cdot h_{cg} / \text{wheelbase}\) — accel loads the rear; braking loads the front.
+- At **parking speeds** \(a_y\) is small, but **reverse + lock** still *feels* hinged on the **inside rear** of the turn (car “hangs” on that tire while the nose swings). Jack’s note: left reverse → weight on **inner** (left) rear.
+
+**Code (`CarController`):**
+
+1. Compute **plant point** on the rear axle (lerp RL↔RR), not always mid-axle.  
+2. **Reverse + lock** → plant **inside** rear (`reverseInsidePlant`).  
+3. **Forward + lock** → mild **outside** plant at speed (`forwardOutsidePlant`).  
+4. **Drive force at plant** (`AddForceAtPosition`) — multi-tire / rear-drive blog idea.  
+5. Bicycle kinematics about that plant: \(v_{com} = v_{plant} + \omega \times r\).
+
+Cyan gizmo (select PlayerCar in Scene while playing) = current plant.
+
 ### Wassimulator tips → our design
 
 - Parallel parking = **training experience**, not iRacing sim.

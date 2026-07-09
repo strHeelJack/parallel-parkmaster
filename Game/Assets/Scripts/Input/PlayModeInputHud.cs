@@ -74,8 +74,20 @@ namespace ExpertParkmaster.Input
                 float childZ = fl != null ? NormalizeSignedAngle(fl.localEulerAngles.z) : 999f;
                 string child = fl == null ? "NO Wheel_FL child" : $"Wheel_FL.localZ={childZ:+0.0;-0.0;0}°";
 
+                string plant = "plant:?";
+                if (car != null)
+                {
+                    float side = car.DebugPlantSide;
+                    string sideName = Mathf.Abs(side) < 0.15f
+                        ? "CENTER"
+                        : side < 0f
+                            ? "LEFT-REAR"
+                            : "RIGHT-REAR";
+                    plant = $"plant:{sideName} ({side:+0.00;-0.00;0})";
+                }
+
                 line4 =
-                    $"state FL:{ws.FrontLeftDegrees:+0.0;-0.0;0}° FR:{ws.FrontRightDegrees:+0.0;-0.0;0}° | {visStatus} | {child}";
+                    $"FL:{ws.FrontLeftDegrees:+0.0;-0.0;0}° FR:{ws.FrontRightDegrees:+0.0;-0.0;0}° | {plant} | {child}";
             }
             else
             {
