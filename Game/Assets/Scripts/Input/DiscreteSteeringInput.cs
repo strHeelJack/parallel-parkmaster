@@ -145,8 +145,23 @@ namespace ExpertParkmaster.Input
                 playerCar = inputAggregator.Car;
             }
 
-            // Drive wheel ART directly with explicit lock degrees (bypass fragile geometry path).
-            playerCar?.SetDiscreteWheelSteer(steer, fullOuterLockDegrees, fullInnerLockDegrees);
+            if (playerCar == null)
+            {
+                return;
+            }
+
+            // 1) Write wheel state degrees on the controller (HUD + physics).
+            playerCar.SetDiscreteWheelSteer(steer, fullOuterLockDegrees, fullInnerLockDegrees);
+
+            // 2) Force the overlay tire transforms THIS frame (do not wait on LateUpdate).
+            CarWheelState ws = playerCar.WheelState;
+            CarWheelVisualizer visualizer = playerCar.GetComponent<CarWheelVisualizer>();
+            if (visualizer == null)
+            {
+                visualizer = playerCar.gameObject.AddComponent<CarWheelVisualizer>();
+            }
+
+            visualizer.ForceApplyFrontAngles(ws.FrontLeftDegrees, ws.FrontRightDegrees);
         }
 
         private void ResolveRefs()

@@ -62,9 +62,20 @@ namespace ExpertParkmaster.Input
                     $"notch:{discrete.TargetNotch}/4  |  dbl-tap A=left  D=right  (1s/notch)";
 
                 CarWheelState ws = car.WheelState;
+                CarWheelVisualizer vis = car.GetComponent<CarWheelVisualizer>();
+                string visStatus = vis == null
+                    ? "NO VISUALIZER"
+                    : vis.IsBuilt
+                        ? $"overlay OK zL={vis.DebugFrontLeftZ:+0.0;-0.0;0} zR={vis.DebugFrontRightZ:+0.0;-0.0;0}"
+                        : "overlay NOT BUILT";
+
+                // Hierarchy check: front-left child actual local Z
+                Transform fl = car.transform.Find("Wheel_FL");
+                float childZ = fl != null ? NormalizeSignedAngle(fl.localEulerAngles.z) : 999f;
+                string child = fl == null ? "NO Wheel_FL child" : $"Wheel_FL.localZ={childZ:+0.0;-0.0;0}°";
+
                 line4 =
-                    $"ART degrees  FL:{ws.FrontLeftDegrees:+0.0;-0.0;0}°  FR:{ws.FrontRightDegrees:+0.0;-0.0;0}°  " +
-                    $"(full lock should be ~{discrete.FullInnerLockDegrees:0}° / {discrete.FullOuterLockDegrees:0}°)";
+                    $"state FL:{ws.FrontLeftDegrees:+0.0;-0.0;0}° FR:{ws.FrontRightDegrees:+0.0;-0.0;0}° | {visStatus} | {child}";
             }
             else
             {
@@ -95,6 +106,22 @@ namespace ExpertParkmaster.Input
             GUI.Label(new Rect(x, y + 22f, w, 22f), line2, style);
             GUI.Label(new Rect(x, y + 44f, w, 22f), line3, style);
             GUI.Label(new Rect(x, y + 66f, w, 22f), line4, style);
+        }
+
+        private static float NormalizeSignedAngle(float zDegrees)
+        {
+            float a = zDegrees;
+            while (a > 180f)
+            {
+                a -= 360f;
+            }
+
+            while (a < -180f)
+            {
+                a += 360f;
+            }
+
+            return a;
         }
     }
 }
