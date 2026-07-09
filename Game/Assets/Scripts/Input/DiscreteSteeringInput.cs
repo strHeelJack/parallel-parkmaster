@@ -46,8 +46,9 @@ namespace ExpertParkmaster.Input
         private float cooldownUntil;
 
         public int TargetNotch => targetNotch;
-        public float CurrentSteer => currentSteer;
-        public float TargetSteer => NotchToSteer(targetNotch);
+        /// <summary>Screen-correct steer (−1 left … +1 right) for HUD / car.</summary>
+        public float CurrentSteer => -currentSteer;
+        public float TargetSteer => -NotchToSteer(targetNotch);
         public string NotchLabel => NotchName(targetNotch);
         public float FullOuterLockDegrees => fullOuterLockDegrees;
         public float FullInnerLockDegrees => fullInnerLockDegrees;
