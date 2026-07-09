@@ -331,12 +331,13 @@ namespace ExpertParkmaster.Core
                 return;
             }
 
+            Vector3 plant = debugPlantWorld;
             Gizmos.color = Color.cyan;
-            Gizmos.DrawSphere(debugPlantWorld, 0.14f);
+            Gizmos.DrawSphere(plant, 0.14f);
             Gizmos.color = Color.yellow;
-            Gizmos.DrawLine(debugPlantWorld, debugPlantWorld + (Vector3)(BodyForward * 0.5f));
+            Gizmos.DrawLine(plant, plant + (Vector3)BodyForward * 0.5f);
             Gizmos.color = new Color(1f, 0.3f, 1f, 0.9f);
-            Gizmos.DrawLine(transform.position, debugPlantWorld);
+            Gizmos.DrawLine(transform.position, plant);
         }
 #endif
     }
