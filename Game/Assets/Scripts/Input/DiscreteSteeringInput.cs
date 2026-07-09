@@ -133,6 +133,14 @@ namespace ExpertParkmaster.Input
             float unitsPerSecond = 0.5f / Mathf.Max(0.05f, secondsPerNotch);
             currentSteer = Mathf.MoveTowards(currentSteer, target, unitsPerSecond * Time.deltaTime);
 
+            // Visual / HUD path (Update can run after FixedUpdate; FixedUpdate also applies).
+            ApplySteerToCar(currentSteer);
+        }
+
+        private void FixedUpdate()
+        {
+            // Physics reads wheel lock in FixedUpdate — keep state fresh every physics tick.
+            ResolveRefs();
             ApplySteerToCar(currentSteer);
         }
 

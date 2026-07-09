@@ -31,7 +31,7 @@ No middle mouse needed: **Game tab + Play** is the real test.
 |--------|-----------------|---------------------|
 | Gas | **W**, scroll wheel up, trackball button 1 (left) | `GameSystems` → `Desktop Luxury Input` |
 | Reverse | **S**, scroll wheel down | same |
-| Brake | **Space**, trackball button 2 (right) | same |
+| Brake | **Space**, trackball right-click, **or W while rolling reverse / S while rolling forward** (engine brake) | same |
 | Steer (discrete) | **Double-tap A** / **Double-tap D** (or ←/→) | `GameSystems` → `Discrete Steering Input` |
 | Touch pedals | GAS / REV / BRAKE buttons (left side) | always work in Game view |
 

@@ -51,7 +51,14 @@ namespace ExpertParkmaster.Input
 
             bool w = UnityEngine.Input.GetKey(KeyCode.W);
             bool s = UnityEngine.Input.GetKey(KeyCode.S);
-            line1 = $"GAS W:{w}  REV S:{s}  thr:{aggregator.LastThrottle:F1}  speed:{car.Speed:F2}";
+            bool space = UnityEngine.Input.GetKey(KeyCode.Space);
+            bool engineBrake = Mathf.Abs(aggregator.LastThrottle) > 0.05f
+                && Mathf.Abs(car.DebugLongSpeed) > 0.05f
+                && Mathf.Sign(aggregator.LastThrottle) != Mathf.Sign(car.DebugLongSpeed);
+            line1 =
+                $"W:{w} S:{s} Spc:{space} thr:{aggregator.LastThrottle:+0.0;-0.0;0} " +
+                $"vLong:{car.DebugLongSpeed:+0.00;-0.00;0} ω:{car.DebugOmega:+0.00;-0.00;0}" +
+                (engineBrake ? "  [ENGINE BRAKE]" : "");
 
             if (discrete != null)
             {
