@@ -19,10 +19,16 @@ Use this when tuning car feel, camera, or monetization.
 
 ### iforce2d tips → our code
 
-1. **Kill lateral slip** — project velocity onto car's right axis; apply capped impulse (`maxLateralImpulse`).
-2. **Rolling drag** — forward drag when throttle released (`CarController.linearDrag`).
-3. **Steer only when moving** — `steerSpeedThreshold` (already in `CarController`).
-4. **Surface zones** — `ParkingHazard` / background kinds set friction modifier (planned).
+1. **Kill body-lateral slip** — project velocity onto car right (`transform.right`); remove it each `FixedUpdate` (`bodyLateralGrip`). Rails-like rear axle.
+2. **Drive along body forward** — W/S force on `transform.up`, **not** along front-tire diagonal (that caused skating).
+3. **Bicycle pivot about rear axle** — `ω = v · tan(δ) / wheelbase`, then set  
+   `v_com = v_rear + ω × (com − rear)` so the rear pure-rolls and the car **arcs around an ICR** offline of the rear axle (Ackermann / bicycle model).
+4. **Rolling drag** — `linearDrag` / `angularDrag` on `Rigidbody2D`.
+5. **Surface zones** — `ParkingHazard` / background kinds set friction modifier (planned).
+
+### Why it felt like sliding (2026-07-08)
+
+Thrust was aimed along **front tire heading** + grip perpendicular to that heading. That translates the whole car on a diagonal (skid), instead of **pivoting** about the rear axle. Experts (iforce2d, bicycle model) keep thrust on the body axis and encode turn as yaw about the rear.
 
 ### Wassimulator tips → our design
 
