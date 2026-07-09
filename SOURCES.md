@@ -39,9 +39,15 @@ R = \frac{L}{\tan\delta},\qquad \omega = \dot\theta = \frac{v\tan\delta}{L}
 - Curb turning circle ≈ **10–11 m** diameter for a typical sedan
 - Half lock ≈ half curvature in this angle range (tan nearly linear 0–40°)
 
-**Code path:** `CarController.FixedUpdate` → integrate \(v\) → \(\omega = -v\tan\delta/L\) (Unity 2D sign) → \(v_{com}=v_{rear}+\omega\times r\).
+**Code path (front-wheel roll):**
 
-**Do not** re-apply body-lateral kill *after* that reconstruction — it zeros the arc and leaves only straight W/S (bug fixed 2026-07-08).
+1. W/S integrate **front tire roll speed** \(v_f\) along `WheelDriveDirection` (steered heading).
+2. \(v_{rear} = v_f\cos\delta\), \(\omega = -v_f\sin\delta / L\) (Unity 2D sign).
+3. \(v_{com} = v_{rear}\cdot\hat{f} + \omega\times r\) with rear pure-roll; front axle velocity tracks wheel heading.
+
+Half / full discrete notches scale \(\delta\) (34°/40° full lock ≈ average sedan).
+
+**Do not** re-apply body-lateral kill *after* that reconstruction — it zeros the arc.
 
 ### iforce2d tips → our code
 
