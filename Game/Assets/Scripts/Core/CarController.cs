@@ -3,18 +3,21 @@ using UnityEngine;
 namespace ExpertParkmaster.Core
 {
     /// <summary>
-    /// Simple parking bicycle: rear axle is the hinge, front swings on a radius.
+    /// Rear-axle hinge bicycle: the <b>front axle sweeps a circle about the rear axle line</b>.
     ///
-    ///   R = L / tan(δ)
-    ///   ω = v · tan(δ) / L
-    ///   v_com = v · bodyForward + ω × (com − rear)
+    /// Geometry (standard kinematic bicycle / Ackermann ICR):
+    /// <code>
+    ///   L  = |frontAxle − rearAxle|          wheelbase
+    ///   δ  = front road-wheel steer (rad)
+    ///   R  = L / tan(δ)                      signed radius rear→ICR along body-right
+    ///   ICR = rearAxle + bodyRight · R       instant center (on rear-axle line)
+    ///   R_front = L / sin(δ)                 = |front − ICR|
+    ///   ω  = −v / R                          = −v · tan(δ) / L
+    /// </code>
+    /// Motion is pure rotation about ICR when steered (front rolls on its circle;
+    /// rear pure-rolls with no side slip). Straight = pure translation along body.
     ///
-    /// W/S change longitudinal speed <b>v</b> only (along the body).
-    /// No throttle → coast. Space / opposite pedal → brake.
-    /// Steered wheels set δ (discrete notches); they do not slingshot the car.
-    ///
-    /// Speed is owned as a scalar (not re-read from velocity each frame) so reverse
-    /// cannot runaway when the body yaws.
+    /// W/S set longitudinal speed v (coast / brake when released or opposed).
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public class CarController : MonoBehaviour
@@ -26,17 +29,16 @@ namespace ExpertParkmaster.Core
         [SerializeField] private float brakeDecel = 10f;
         [SerializeField] private float coastDecel = 2.5f;
 
-        [Header("Turn — bicycle about rear axle")]
-        [Tooltip("World-unit wheelbase floor (sedan-ish for our lot scale).")]
+        [Header("Axle geometry")]
+        [Tooltip("Fallback wheelbase if axle layout is missing (world units).")]
         [SerializeField] private float minWheelbase = 1.1f;
-        [SerializeField] private float yawFeelMultiplier = 1f;
-        [SerializeField] private float maxYawRate = 2.2f;
-        [Tooltip("Clamp |tan δ| — full lock ~40° → tan≈0.84.")]
-        [SerializeField] private float maxTanSteer = 0.85f;
+        [SerializeField] private float maxYawRate = 2.4f;
+        [Tooltip("Clamp |tan δ| for numerical safety (full lock ~40°).")]
+        [SerializeField] private float maxTanSteer = 0.84f;
 
         [Header("Feel")]
-        [SerializeField] private float linearDrag = 0.4f;
-        [SerializeField] private float angularDrag = 2f;
+        [SerializeField] private float linearDrag = 0.35f;
+        [SerializeField] private float angularDrag = 1.5f;
         [SerializeField] private float weightScale = 1f;
 
         private Rigidbody2D body;
@@ -48,12 +50,16 @@ namespace ExpertParkmaster.Core
         private CarWheelState wheelState = CarWheelState.Straight;
         private bool steeringEnabled = true;
 
-        /// <summary>Signed speed along body hood (+ forward, − reverse). Owned by us.</summary>
+        /// <summary>Signed speed at the rear axle along body forward (+ hood, − reverse).</summary>
         private float longSpeed;
 
         private Vector2 debugRear;
+        private Vector2 debugFront;
+        private Vector2 debugIcr;
         private float debugOmega;
-        private float debugTurnRadius;
+        private float debugRRear;
+        private float debugRFront;
+        private bool debugHasIcr;
 
         public bool SteeringEnabled
         {
@@ -80,7 +86,7 @@ namespace ExpertParkmaster.Core
         public float DebugPlantSide => 0f;
         public float DebugLongSpeed => longSpeed;
         public float DebugOmega => debugOmega;
-        public float DebugTurnRadius => debugTurnRadius;
+        public float DebugTurnRadius => debugRRear;
 
         public Vector2 WheelDriveDirection
         {
@@ -109,7 +115,9 @@ namespace ExpertParkmaster.Core
             longSpeed = 0f;
             wheelState = CarWheelState.Straight;
             debugOmega = 0f;
-            debugTurnRadius = 0f;
+            debugRRear = 0f;
+            debugRFront = 0f;
+            debugHasIcr = false;
             transform.SetPositionAndRotation(worldPosition, Quaternion.Euler(0f, 0f, angleDegrees));
             body.linearVelocity = Vector2.zero;
             body.angularVelocity = 0f;
@@ -181,48 +189,87 @@ namespace ExpertParkmaster.Core
 
             RefreshAxleLayout();
             float dt = Time.fixedDeltaTime;
-
-            // --- 1) Longitudinal speed only (coast / brake / drive). Never re-project from RB. ---
             IntegrateLongSpeed(dt);
 
-            Vector2 forward = BodyForward;
-            Vector2 rear = GetRearAxleWorld();
+            Vector2 rear = GetAxleWorld(rear: true);
+            Vector2 front = GetAxleWorld(rear: false);
             debugRear = rear;
+            debugFront = front;
 
-            // --- 2) Yaw from wheel lock: front orbits rear on radius R = L/tan(δ) ---
-            float omega = 0f;
-            debugTurnRadius = 0f;
-            float steerDeg = steeringEnabled ? wheelState.EquivalentSteerDegrees : 0f;
-
-            if (Mathf.Abs(steerDeg) >= 0.5f && Mathf.Abs(longSpeed) >= 0.02f)
+            // Measured wheelbase from the actual axle markers on this car.
+            float L = Vector2.Distance(front, rear);
+            if (L < minWheelbase)
             {
-                float L = Mathf.Max(minWheelbase, axleLayout.Wheelbase);
-                float tanDelta = Mathf.Tan(steerDeg * Mathf.Deg2Rad);
-                tanDelta = Mathf.Clamp(tanDelta, -maxTanSteer, maxTanSteer);
-
-                // Instant center offline of rear axle.
-                if (Mathf.Abs(tanDelta) > 0.001f)
-                {
-                    debugTurnRadius = L / tanDelta;
-                }
-
-                // Unity 2D +ω = CCW. +steerDeg (toe right) + forward → nose CW → −ω.
-                omega = -longSpeed * tanDelta / L * yawFeelMultiplier;
-                omega = Mathf.Clamp(omega, -maxYawRate, maxYawRate);
+                L = minWheelbase;
             }
 
+            float steerDeg = steeringEnabled ? wheelState.EquivalentSteerDegrees : 0f;
+            bool turning = Mathf.Abs(steerDeg) >= 0.5f && Mathf.Abs(longSpeed) >= 0.015f;
+
+            if (!turning)
+            {
+                // Straight: translate along body; rear and front share the same velocity.
+                debugHasIcr = false;
+                debugOmega = 0f;
+                debugRRear = 0f;
+                debugRFront = 0f;
+                body.linearVelocity = BodyForward * longSpeed;
+                body.angularVelocity = 0f;
+                return;
+            }
+
+            // --- Instant center on the REAR axle line ---
+            // R_rear = L / tan(δ)  (signed: +ICR is to the body-right of rear)
+            float delta = steerDeg * Mathf.Deg2Rad;
+            float tanDelta = Mathf.Clamp(Mathf.Tan(delta), -maxTanSteer, maxTanSteer);
+            if (Mathf.Abs(tanDelta) < 0.001f)
+            {
+                body.linearVelocity = BodyForward * longSpeed;
+                body.angularVelocity = 0f;
+                return;
+            }
+
+            float rRear = L / tanDelta; // signed
+            Vector2 icr = rear + BodyRight * rRear;
+            debugIcr = icr;
+            debugHasIcr = true;
+            debugRRear = rRear;
+            // Front axle radius about ICR: L / sin(δ)  (always positive length)
+            float sinDelta = Mathf.Sin(delta);
+            debugRFront = Mathf.Abs(sinDelta) > 0.001f
+                ? L / Mathf.Abs(sinDelta)
+                : Mathf.Abs(rRear);
+
+            // ω from rear arc speed: v_rear = ω × (rear − ICR), |v| = |ω|·|R|
+            // Unity 2D: +ω = CCW. Forward + right-lock (R>0) → CW → ω = −v/R.
+            float omega = -longSpeed / rRear;
+            omega = Mathf.Clamp(omega, -maxYawRate, maxYawRate);
             debugOmega = omega;
 
-            // --- 3) Rear pure-roll + rotate about rear (front sweeps a circle) ---
-            // v_rear = longSpeed · forward  (no sideways at rear)
-            // v_com  = v_rear + ω × (com − rear)
-            Vector2 vRear = forward * longSpeed;
-            Vector2 r = (Vector2)body.worldCenterOfMass - rear;
-            Vector2 omegaCrossR = new Vector2(-r.y, r.x) * omega;
-            Vector2 vCom = vRear + omegaCrossR;
+            // --- Kinematic step: pure rotation about ICR by θ = ω·dt ---
+            // This makes the front axle ride its circle and the rear pure-roll on its circle.
+            float theta = omega * dt;
+            float cos = Mathf.Cos(theta);
+            float sin = Mathf.Sin(theta);
 
-            // Hard speed ceiling — reverse + lock must never launch off screen.
-            float maxSpd = Mathf.Max(maxForwardSpeed, maxReverseSpeed) * 1.15f;
+            // Rotate body center about ICR (use transform.position as body origin).
+            Vector2 pos = transform.position;
+            Vector2 rel = pos - icr;
+            Vector2 relRot = new Vector2(
+                rel.x * cos - rel.y * sin,
+                rel.x * sin + rel.y * cos);
+            Vector2 newPos = icr + relRot;
+
+            float newAngle = body.rotation + omega * Mathf.Rad2Deg * dt;
+
+            body.MovePosition(newPos);
+            body.MoveRotation(newAngle);
+
+            // Keep RB velocity consistent for collisions / HUD (tangent at CoM).
+            Vector2 com = body.worldCenterOfMass;
+            // After move, recompute from current pose is cleaner next frame; for this step:
+            Vector2 vCom = OmegaCross(omega, com - icr);
+            float maxSpd = Mathf.Max(maxForwardSpeed, maxReverseSpeed) * 1.2f;
             if (vCom.sqrMagnitude > maxSpd * maxSpd)
             {
                 vCom = vCom.normalized * maxSpd;
@@ -230,6 +277,12 @@ namespace ExpertParkmaster.Core
 
             body.linearVelocity = vCom;
             body.angularVelocity = omega;
+        }
+
+        /// <summary>2D cross: ωẑ × r = (−ω r_y, ω r_x).</summary>
+        private static Vector2 OmegaCross(float omega, Vector2 r)
+        {
+            return new Vector2(-r.y, r.x) * omega;
         }
 
         private void IntegrateLongSpeed(float dt)
@@ -251,7 +304,6 @@ namespace ExpertParkmaster.Core
 
             if (brakeAmt > 0.05f)
             {
-                // Space, or W while reverse / S while forward
                 longSpeed = Mathf.MoveTowards(longSpeed, 0f, brake * brakeAmt * dt);
                 return;
             }
@@ -263,16 +315,19 @@ namespace ExpertParkmaster.Core
                 return;
             }
 
-            // No pedal — coast to a stop (does not accelerate).
+            // Coast — no free acceleration.
             longSpeed = Mathf.MoveTowards(longSpeed, 0f, coastDecel * dt);
         }
 
-        private Vector2 GetRearAxleWorld()
+        private Vector2 GetAxleWorld(bool rear)
         {
-            Vector2 local = axleLayout.UsesThreeSectionCar
-                ? axleLayout.RearAxleLocal
-                : new Vector2(0f, -0.4f);
-            return transform.TransformPoint(local);
+            if (axleLayout.UsesThreeSectionCar)
+            {
+                Vector2 local = rear ? axleLayout.RearAxleLocal : axleLayout.FrontAxleLocal;
+                return transform.TransformPoint(local);
+            }
+
+            return transform.TransformPoint(rear ? new Vector2(0f, -0.4f) : new Vector2(0f, 0.4f));
         }
 
         private void ApplyWeightFeel()
@@ -302,24 +357,47 @@ namespace ExpertParkmaster.Core
                 return;
             }
 
-            Vector3 rear = debugRear;
+            // Rear axle (hinge line center)
             Gizmos.color = Color.cyan;
-            Gizmos.DrawSphere(rear, 0.12f);
+            Gizmos.DrawSphere(debugRear, 0.11f);
 
-            // Arc radius to instant center (left/right of rear axle).
-            if (Mathf.Abs(debugTurnRadius) > 0.3f && Mathf.Abs(debugTurnRadius) < 50f)
+            // Front axle (sweeps the outer radius)
+            Gizmos.color = Color.green;
+            Gizmos.DrawSphere(debugFront, 0.1f);
+            Gizmos.DrawLine(debugRear, debugFront);
+
+            if (!debugHasIcr)
             {
-                Vector3 icr = rear + (Vector3)(BodyRight * debugTurnRadius);
-                Gizmos.color = new Color(1f, 0.3f, 1f, 0.7f);
-                Gizmos.DrawWireSphere(icr, 0.12f);
-                Gizmos.DrawLine(rear, icr);
+                return;
+            }
 
-                // Front axle should lie on the circle around ICR.
-                Vector3 front = transform.TransformPoint(
-                    axleLayout.UsesThreeSectionCar ? axleLayout.FrontAxleLocal : new Vector2(0f, 0.4f));
-                Gizmos.color = Color.green;
-                Gizmos.DrawSphere(front, 0.08f);
-                Gizmos.DrawLine(front, icr);
+            // Instant center + both radii
+            Gizmos.color = new Color(1f, 0.25f, 1f, 0.95f);
+            Gizmos.DrawSphere(debugIcr, 0.1f);
+            Gizmos.DrawLine(debugRear, debugIcr);
+            Gizmos.DrawLine(debugFront, debugIcr);
+
+            // Circles: rear radius (inner) and front radius (outer arc the nose follows)
+            DrawCircle(debugIcr, Mathf.Abs(debugRRear), new Color(0.2f, 0.9f, 1f, 0.35f));
+            DrawCircle(debugIcr, debugRFront, new Color(0.2f, 1f, 0.3f, 0.35f));
+        }
+
+        private static void DrawCircle(Vector3 center, float radius, Color color)
+        {
+            if (radius < 0.05f || radius > 80f)
+            {
+                return;
+            }
+
+            Gizmos.color = color;
+            const int seg = 48;
+            Vector3 prev = center + new Vector3(radius, 0f, 0f);
+            for (int i = 1; i <= seg; i++)
+            {
+                float a = i * Mathf.PI * 2f / seg;
+                Vector3 p = center + new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0f);
+                Gizmos.DrawLine(prev, p);
+                prev = p;
             }
         }
 #endif
