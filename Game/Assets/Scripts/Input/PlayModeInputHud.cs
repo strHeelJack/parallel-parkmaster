@@ -55,9 +55,11 @@ namespace ExpertParkmaster.Input
             bool engineBrake = Mathf.Abs(aggregator.LastThrottle) > 0.05f
                 && Mathf.Abs(car.DebugLongSpeed) > 0.05f
                 && Mathf.Sign(aggregator.LastThrottle) != Mathf.Sign(car.DebugLongSpeed);
+            float r = car.DebugTurnRadius;
+            string rTxt = Mathf.Abs(r) > 0.2f && Mathf.Abs(r) < 80f ? $"R:{r:+0.0;-0.0;0}" : "R:∞";
             line1 =
                 $"W:{w} S:{s} Spc:{space} thr:{aggregator.LastThrottle:+0.0;-0.0;0} " +
-                $"vLong:{car.DebugLongSpeed:+0.00;-0.00;0} ω:{car.DebugOmega:+0.00;-0.00;0}" +
+                $"v:{car.DebugLongSpeed:+0.00;-0.00;0} ω:{car.DebugOmega:+0.00;-0.00;0} {rTxt}" +
                 (engineBrake ? "  [ENGINE BRAKE]" : "");
 
             if (discrete != null)
