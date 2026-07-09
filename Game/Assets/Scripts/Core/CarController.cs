@@ -277,21 +277,11 @@ namespace ExpertParkmaster.Core
                 return;
             }
 
-            float kill = Mathf.Clamp(lateral, -maxLateralSpeedKill, maxLateralSpeedKill);
             float forward = Vector2.Dot(vel, BodyForward);
-            Vector2 target = BodyForward * forward + BodyRight * (lateral - kill * bodyLateralGrip);
-            // Blend so grip is stable at various fixedDeltaTime values.
-            body.linearVelocity = Vector2.Lerp(vel, BodyForward * forward, bodyLateralGrip);
+            float lateralClamped = Mathf.Clamp(lateral, -maxLateralSpeedKill, maxLateralSpeedKill);
             // Keep a tiny bit of lateral only if grip < 1 (skid allowance).
-            if (bodyLateralGrip < 0.999f)
-            {
-                float remain = 1f - bodyLateralGrip;
-                body.linearVelocity = BodyForward * forward + BodyRight * (lateral * remain);
-            }
-            else
-            {
-                body.linearVelocity = BodyForward * forward;
-            }
+            float remain = 1f - bodyLateralGrip;
+            body.linearVelocity = BodyForward * forward + BodyRight * (lateralClamped * remain);
         }
 
         /// <summary>
