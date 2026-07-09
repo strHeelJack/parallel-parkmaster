@@ -33,9 +33,11 @@ namespace ExpertParkmaster.Input
         [SerializeField] private KeyCode leftAltKey = KeyCode.LeftArrow;
         [SerializeField] private KeyCode rightAltKey = KeyCode.RightArrow;
 
-        [Header("Lock angles (degrees) — what you should SEE at full / half")]
-        [SerializeField] private float fullOuterLockDegrees = 40f;
-        [SerializeField] private float fullInnerLockDegrees = 48f;
+        [Header("Lock angles (degrees) — average passenger car full lock")]
+        [Tooltip("Outer front tire at full lock (~32–35° typical sedan).")]
+        [SerializeField] private float fullOuterLockDegrees = 34f;
+        [Tooltip("Inner front tire at full lock (~37–40° typical sedan / Ackermann).")]
+        [SerializeField] private float fullInnerLockDegrees = 40f;
 
         private int targetNotch = CenterNotch;
         private float currentSteer;

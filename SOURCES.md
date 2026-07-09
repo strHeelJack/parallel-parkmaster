@@ -17,14 +17,38 @@ Use this when tuning car feel, camera, or monetization.
 | **Unity — Top-down 2D car physics** | https://discussions.unity.com/t/top-down-2d-car-physics/102182 | Unity `Rigidbody2D` gotchas |
 | **Pretty Fly Games — 2D Top-Down Car Controller** | YouTube/Patreon (cited in thread 03) | Arcade grip/drift tuning for mobile |
 
+### Kinematic bicycle model (what we use for turn rate)
+
+Expert formula (automated-driving / robotics notes, e.g. [Thomas Fermi bicycle model](https://thomasfermi.github.io/Algorithms-for-Automated-Driving/Control/BicycleModel.html), [Yan Ding summary](https://dingyan89.medium.com/simple-understanding-of-kinematic-bicycle-model-81cac6420357)):
+
+\[
+R = \frac{L}{\tan\delta},\qquad \omega = \dot\theta = \frac{v\tan\delta}{L}
+\]
+
+| Symbol | Meaning | ParkMaster |
+|--------|---------|------------|
+| \(L\) | Wheelbase | `CarWheelAxleLayout.Wheelbase` (min ~0.85) |
+| \(\delta\) | Front steer (equivalent Ackermann) | Discrete notch × full lock degrees |
+| \(v\) | Longitudinal speed | W/S integrator along body |
+| \(\omega\) | Yaw rate | `Rigidbody2D.angularVelocity` |
+| \(R\) | Turn radius about rear axle | HUD `R:` + magenta gizmo ICR |
+
+**Real passenger averages** ([gamedev.SE](https://gamedev.stackexchange.com/questions/50022/typical-maximum-steering-angle-of-a-real-car), eng-tips sedan data):
+
+- Road-wheel full lock ≈ **32–40°** (outer ~34°, inner ~40° Ackermann)
+- Curb turning circle ≈ **10–11 m** diameter for a typical sedan
+- Half lock ≈ half curvature in this angle range (tan nearly linear 0–40°)
+
+**Code path:** `CarController.FixedUpdate` → integrate \(v\) → \(\omega = -v\tan\delta/L\) (Unity 2D sign) → \(v_{com}=v_{rear}+\omega\times r\).
+
+**Do not** re-apply body-lateral kill *after* that reconstruction — it zeros the arc and leaves only straight W/S (bug fixed 2026-07-08).
+
 ### iforce2d tips → our code
 
-1. **Kill body-lateral slip** — project velocity onto car right (`transform.right`); remove it each `FixedUpdate` (`bodyLateralGrip`). Rails-like rear axle.
-2. **Drive along body forward** — W/S force on `transform.up`, **not** along front-tire diagonal (that caused skating).
-3. **Bicycle pivot about rear axle** — `ω = v · tan(δ) / wheelbase`, then set  
-   `v_com = v_rear + ω × (com − rear)` so the rear pure-rolls and the car **arcs around an ICR** offline of the rear axle (Ackermann / bicycle model).
-4. **Rolling drag** — `linearDrag` / `angularDrag` on `Rigidbody2D`.
-5. **Surface zones** — `ParkingHazard` / background kinds set friction modifier (planned).
+1. **Drive along body forward** — W/S along `transform.up` (not along front-tire diagonal).
+2. **Bicycle pivot about rear axle** — formula above; rear pure-rolls.
+3. **Rolling drag** — `linearDrag` / coast decel.
+4. **Surface zones** — planned.
 
 ### Why it felt like sliding (2026-07-08)
 
