@@ -8,7 +8,7 @@ namespace ExpertParkmaster.Core
         public const float PixelsPerUnit = 32f;
         public const float GoldenRatio = 1.6180339887f;
         private const float PhiSq = GoldenRatio * GoldenRatio;
-        private const string SpriteBuildRevision = "ackermann-v1";
+        private const string SpriteBuildRevision = "scale-1m-v1";
 
         private static readonly Color WheelHub = new Color(0.55f, 0.56f, 0.58f);
         private static readonly Color WheelTread = new Color(0.14f, 0.14f, 0.16f);

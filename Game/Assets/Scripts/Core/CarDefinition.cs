@@ -13,7 +13,7 @@ namespace ExpertParkmaster.Core
         public CarArchetype Archetype = CarArchetype.Sedan;
         public string DisplayName = "Sedan";
         public int BodyWidthPx = CarDefinitionCatalog.SpyHunterBodyWidthPx;
-        public int BodyHeightPx = 144;
+        public int BodyHeightPx = CarDefinitionCatalog.SpyHunterBodyHeightPx;
         public float PixelsPerUnit = CompassSquareSprites.PixelsPerUnit;
         public CarFrameLayout Layout = CarFrameLayout.SedanDefault;
         public CarVisualStyle VisualStyle = CarVisualStyle.Standard;

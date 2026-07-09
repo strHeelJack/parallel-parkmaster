@@ -29,11 +29,11 @@ namespace ExpertParkmaster.Core
         [SerializeField] private float brakeDecel = 10f;
         [SerializeField] private float coastDecel = 2.5f;
 
-        [Header("Axle geometry")]
-        [Tooltip("Fallback wheelbase if axle layout is missing (world units).")]
-        [SerializeField] private float minWheelbase = 1.1f;
+        [Header("Axle geometry (GameScale: 1 u = 1 m)")]
+        [Tooltip("Fallback if measured axle distance is broken — compact wheelbase.")]
+        [SerializeField] private float minWheelbase = GameScale.CompactWheelbaseM * 0.92f;
         [SerializeField] private float maxYawRate = 2.4f;
-        [Tooltip("Clamp |tan δ| for numerical safety (full lock ~40°).")]
+        [Tooltip("Clamp |tan δ| for numerical safety (full lock ~40° → tan≈0.84).")]
         [SerializeField] private float maxTanSteer = 0.84f;
 
         [Header("Feel")]

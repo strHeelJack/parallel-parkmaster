@@ -52,7 +52,7 @@ namespace ExpertParkmaster.EditorTools
 
             Camera cam = SceneHierarchyUtility.CreateOrthographicCamera(
                 "Main Camera",
-                7f,
+                GameScale.MainGameOrthoSize,
                 new Vector3(0f, 2f, -10f));
             cam.gameObject.AddComponent<ParkingCameraController>();
 

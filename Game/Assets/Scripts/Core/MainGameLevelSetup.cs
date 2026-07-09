@@ -135,13 +135,29 @@ namespace ExpertParkmaster.Core
                 playerBody.WakeUp();
             }
 
-            Debug.Log($"[MainGame] Player: {playerKind.DisplayName} | Lead: {leadKind.DisplayName} | RB={playerBody != null}");
+            Debug.Log(
+                $"[MainGame] Player: {playerKind.DisplayName} | Lead: {leadKind.DisplayName} | " +
+                $"scale=1u:1m L≈{GameScale.CompactWheelbaseM:F2}m ortho={GameScale.MainGameOrthoSize}");
+
+            // Geometry guides: bumpers, centerline, steer arc (player only).
+            ParkingGeometryGuides guides = playerObject.GetComponent<ParkingGeometryGuides>();
+            if (guides == null)
+            {
+                guides = playerObject.AddComponent<ParkingGeometryGuides>();
+            }
+
+            guides.Configure(playerController);
+
+            // Curb scale reference (right of lead lane).
+            float laneHalf = leadDef.WorldWidth * 0.5f;
+            Transform env = GameObject.Find(SceneFlow.EnvironmentRoot)?.transform ?? carsRoot;
+            ParkingCurb.Spawn(env, leadSpawn, laneHalf);
 
             ParkingCameraController cameraController = FindFirstObjectByType<ParkingCameraController>();
             cameraController?.Configure(
                 playerController.transform,
                 ParkingCameraMode.FixedLot,
-                new Vector3(0f, 2f, -10f));
+                new Vector3(0f, GameScale.MainGameOrthoSize * 0.15f, -10f));
         }
 
         private void CreateParkingTarget()
@@ -157,14 +173,19 @@ namespace ExpertParkmaster.Core
             zone.transform.position = MainGameLayout.ParkingBay(leadVehicle.Definition);
             zone.transform.rotation = Quaternion.Euler(0f, 0f, MainGameLayout.ReadyAngleDegrees);
 
+            CarDefinition bayCar = MainGameLayout.ParkingBayDefinition;
+            Vector2 baySize = MainGameLayout.ParkingBaySize(bayCar);
+
             var renderer = zone.AddComponent<SpriteRenderer>();
             renderer.sprite = CompassSquareSprites.CreateBayOutline(
-                MainGameLayout.ParkingBayDefinition,
+                bayCar,
                 new Color(0.2f, 0.85f, 0.4f, 0.9f));
+            renderer.drawMode = SpriteDrawMode.Sliced;
+            renderer.size = baySize;
 
             var collider = zone.AddComponent<BoxCollider2D>();
             collider.isTrigger = true;
-            collider.size = MainGameLayout.ParkingBayDefinition.ColliderSize;
+            collider.size = baySize;
             ParkingZone zoneBehaviour = zone.AddComponent<ParkingZone>();
             ScoreManager scoring = FindFirstObjectByType<ScoreManager>();
             zoneBehaviour.Configure(scoring);

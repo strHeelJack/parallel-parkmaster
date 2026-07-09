@@ -4,17 +4,16 @@ using UnityEngine;
 namespace ExpertParkmaster.Input
 {
     /// <summary>
-    /// Yellow debug HUD — wheel notch meter + live tire degrees.
+    /// Compact yellow debug strip — bottom-left, small type, short lines.
     /// </summary>
     public class PlayModeInputHud : MonoBehaviour
     {
         [SerializeField] private CarInputAggregator aggregator;
+        [SerializeField] private bool showVerbose = false;
         private DiscreteSteeringInput discrete;
 
-        private string line1 = "Click Game view";
+        private string line1 = string.Empty;
         private string line2 = string.Empty;
-        private string line3 = string.Empty;
-        private string line4 = string.Empty;
 
         public void Configure(CarInputAggregator target)
         {
@@ -34,75 +33,36 @@ namespace ExpertParkmaster.Input
                 discrete = FindAnyObjectByType<DiscreteSteeringInput>();
             }
 
-            if (aggregator == null)
+            if (aggregator?.Car == null)
             {
-                line1 = "NO AGGREGATOR — ParkMaster → Play Main Game";
-                line2 = line3 = line4 = string.Empty;
+                line1 = "…";
+                line2 = string.Empty;
                 return;
             }
 
             CarController car = aggregator.Car;
-            if (car == null)
-            {
-                line1 = "NO CAR BOUND — wait for spawn";
-                line2 = line3 = line4 = string.Empty;
-                return;
-            }
-
-            bool w = UnityEngine.Input.GetKey(KeyCode.W);
-            bool s = UnityEngine.Input.GetKey(KeyCode.S);
-            bool space = UnityEngine.Input.GetKey(KeyCode.Space);
-            bool engineBrake = Mathf.Abs(aggregator.LastThrottle) > 0.05f
-                && Mathf.Abs(car.DebugLongSpeed) > 0.05f
-                && Mathf.Sign(aggregator.LastThrottle) != Mathf.Sign(car.DebugLongSpeed);
             float r = car.DebugTurnRadius;
-            string rTxt = Mathf.Abs(r) > 0.2f && Mathf.Abs(r) < 80f ? $"R:{r:+0.0;-0.0;0}" : "R:∞";
-            line1 =
-                $"W:{w} S:{s} Spc:{space} thr:{aggregator.LastThrottle:+0.0;-0.0;0} " +
-                $"v:{car.DebugLongSpeed:+0.00;-0.00;0} ω:{car.DebugOmega:+0.00;-0.00;0} {rTxt}" +
-                (engineBrake ? "  [ENGINE BRAKE]" : "");
+            string rTxt = Mathf.Abs(r) > 0.3f && Mathf.Abs(r) < 40f
+                ? $"{r:+0.0;-0.0}m"
+                : "∞";
 
-            if (discrete != null)
+            // Compact: notch + speed + radius (meters)
+            string notch = discrete != null ? discrete.NotchLabel : "—";
+            line1 = $"{notch}  v:{car.DebugLongSpeed:+0.00;-0.00}m/s  R:{rTxt}";
+
+            if (showVerbose && discrete != null)
             {
-                string moving = discrete.IsMoving ? "MOVING…" : "AT NOTCH";
-                line2 = $"WHEEL {discrete.BuildMeterLine()}  {discrete.NotchLabel}  ({moving})";
-                line3 =
-                    $"target steer:{discrete.TargetSteer:+0.0;-0.0;0}  now:{discrete.CurrentSteer:+0.00;-0.00;0}  " +
-                    $"notch:{discrete.TargetNotch}/4  |  dbl-tap A=left  D=right  (1s/notch)";
-
-                CarWheelState ws = car.WheelState;
-                CarWheelVisualizer vis = car.GetComponent<CarWheelVisualizer>();
-                string visStatus = vis == null
-                    ? "NO VISUALIZER"
-                    : vis.IsBuilt
-                        ? $"overlay OK zL={vis.DebugFrontLeftZ:+0.0;-0.0;0} zR={vis.DebugFrontRightZ:+0.0;-0.0;0}"
-                        : "overlay NOT BUILT";
-
-                // Hierarchy check: front-left child actual local Z
-                Transform fl = car.transform.Find("Wheel_FL");
-                float childZ = fl != null ? NormalizeSignedAngle(fl.localEulerAngles.z) : 999f;
-                string child = fl == null ? "NO Wheel_FL child" : $"Wheel_FL.localZ={childZ:+0.0;-0.0;0}°";
-
-                string plant = "plant:?";
-                if (car != null)
-                {
-                    float side = car.DebugPlantSide;
-                    string sideName = Mathf.Abs(side) < 0.15f
-                        ? "CENTER"
-                        : side < 0f
-                            ? "LEFT-REAR"
-                            : "RIGHT-REAR";
-                    plant = $"plant:{sideName} ({side:+0.00;-0.00;0})";
-                }
-
-                line4 =
-                    $"FL:{ws.FrontLeftDegrees:+0.0;-0.0;0}° FR:{ws.FrontRightDegrees:+0.0;-0.0;0}° | {plant} | {child}";
+                line2 =
+                    $"[{discrete.TargetNotch}] δ:{car.FrontSteerAngleDegrees:+0.0;-0.0}°  " +
+                    $"ω:{car.DebugOmega:+0.00;-0.00}  A/D dbl-tap";
+            }
+            else if (discrete != null)
+            {
+                line2 = discrete.BuildMeterLine();
             }
             else
             {
-                line2 = "No DiscreteSteeringInput";
-                line3 = $"steer:{aggregator.LastSteer:F2}";
-                line4 = string.Empty;
+                line2 = string.Empty;
             }
         }
 
@@ -113,36 +73,32 @@ namespace ExpertParkmaster.Input
                 return;
             }
 
+            const float pad = 8f;
+            const float lineH = 16f;
+            float boxW = Mathf.Min(340f, Screen.width * 0.42f);
+            float boxH = string.IsNullOrEmpty(line2) ? lineH + pad * 2f : lineH * 2f + pad * 2.2f;
+            // Bottom-left so it leaves the parking lot free.
+            float x = pad;
+            float y = Screen.height - boxH - pad;
+
+            Color prev = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.45f);
+            GUI.DrawTexture(new Rect(x, y, boxW, boxH), Texture2D.whiteTexture);
+            GUI.color = prev;
+
             var style = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 16,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = Color.yellow }
+                fontSize = 12,
+                fontStyle = FontStyle.Normal,
+                normal = { textColor = new Color(1f, 0.92f, 0.35f, 0.92f) },
+                padding = new RectOffset(6, 4, 2, 2),
             };
 
-            float x = 10f;
-            float y = 8f;
-            float w = Screen.width - 20f;
-            GUI.Label(new Rect(x, y, w, 22f), line1, style);
-            GUI.Label(new Rect(x, y + 22f, w, 22f), line2, style);
-            GUI.Label(new Rect(x, y + 44f, w, 22f), line3, style);
-            GUI.Label(new Rect(x, y + 66f, w, 22f), line4, style);
-        }
-
-        private static float NormalizeSignedAngle(float zDegrees)
-        {
-            float a = zDegrees;
-            while (a > 180f)
+            GUI.Label(new Rect(x, y + 2f, boxW, lineH + 4f), line1, style);
+            if (!string.IsNullOrEmpty(line2))
             {
-                a -= 360f;
+                GUI.Label(new Rect(x, y + lineH + 2f, boxW, lineH + 4f), line2, style);
             }
-
-            while (a < -180f)
-            {
-                a += 360f;
-            }
-
-            return a;
         }
     }
 }

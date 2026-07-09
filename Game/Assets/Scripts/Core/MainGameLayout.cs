@@ -3,13 +3,14 @@ using UnityEngine;
 namespace ExpertParkmaster.Core
 {
     /// <summary>
-    /// Scene 2: player starts left of a lead car; parallel park into the bay behind it.
+    /// Scene 2 layout in meters (GameScale: 1 u = 1 m). Compact cars only for Slice 1.
     /// </summary>
     public static class MainGameLayout
     {
-        public const float Phi = CompassSquareSprites.GoldenRatio;
         public const float ReadyAngleDegrees = 0f;
-        public const float LaneGap = 0.2f;
+
+        /// <summary>Side gap between player start and lead car.</summary>
+        public static float LaneGap => GameScale.ToWorld(GameScale.LaneGapM);
 
         public static CarDefinition ParkingBayDefinition => CarDefinitionCatalog.PurpleCorollaSedan;
 
@@ -23,9 +24,26 @@ namespace ExpertParkmaster.Core
             return new Vector3(-(leadHalf + LaneGap + playerHalf), 0f, 0f);
         }
 
-        public static Vector3 ParkingBay(CarDefinition lead) => new Vector3(
-            0f,
-            lead.WorldLength * Phi,
-            0f);
+        /// <summary>
+        /// Parallel bay center behind the lead car (same lane X = 0).
+        /// Gap = real-ish open space, not φ-scaled toy gap.
+        /// </summary>
+        public static Vector3 ParkingBay(CarDefinition lead)
+        {
+            float leadHalfLen = lead.WorldLength * 0.5f;
+            float bayLen = GameScale.ToWorld(
+                GameScale.ParallelBayLengthM(GameScale.CompactLengthM));
+            float gap = GameScale.ToWorld(GameScale.BayGapBehindLeadM);
+            float bayCenterY = leadHalfLen + gap + bayLen * 0.5f;
+            return new Vector3(0f, bayCenterY, 0f);
+        }
+
+        public static Vector2 ParkingBaySize(CarDefinition carInBay)
+        {
+            float length = GameScale.ToWorld(
+                GameScale.ParallelBayLengthM(carInBay != null ? carInBay.WorldLength : GameScale.CompactLengthM));
+            float width = GameScale.ToWorld(GameScale.CompactWidthM + 0.45f);
+            return new Vector2(width, length);
+        }
     }
 }

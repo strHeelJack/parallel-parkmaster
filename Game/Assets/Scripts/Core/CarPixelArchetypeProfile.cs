@@ -43,36 +43,37 @@ namespace ExpertParkmaster.Core
         {
             return archetype switch
             {
+                // Compact reference @ GameScale (1 u = 1 m, PPU 32 → ~57×146 px).
                 CarPixelArchetype.Interceptor => new CarPixelArchetypeProfile(
-                    56, 144, 4,
+                    GameScale.CompactWidthPx, GameScale.CompactLengthPx, 4,
                     nosePinch: 0.38f, tailPinch: 0.08f, waistPinch: 0f,
                     fenderBulge: 0.22f, hoodScoopDepth: 0.40f, dualStripe: true,
                     layout: CarFrameLayout.SpyHunterDefault),
 
                 CarPixelArchetype.Enforcer => new CarPixelArchetypeProfile(
-                    58, 144, 4,
+                    GameScale.CompactWidthPx + 2, GameScale.CompactLengthPx, 4,
                     nosePinch: 0.04f, tailPinch: 0.04f, waistPinch: 0f,
                     fenderBulge: 0.08f, hoodScoopDepth: 0f, dualStripe: false,
                     layout: CarFrameLayout.SpyHunterDefault),
 
                 CarPixelArchetype.Pursuit => new CarPixelArchetypeProfile(
-                    50, 132, 4,
+                    GameScale.CompactWidthPx - 4, GameScale.CompactLengthPx - 12, 4,
                     nosePinch: 0.34f, tailPinch: 0.30f, waistPinch: 0.18f,
                     fenderBulge: 0.20f, hoodScoopDepth: 0.15f, dualStripe: true,
                     layout: new CarFrameLayout
                     {
-                        AxleToEndSpan = 0.20f,
+                        AxleToEndSpan = GameScale.CompactAxleToEndSpan,
                         HoodTrunkLengthMultiplier = 0.60f,
                         DriverLineFraction = 0.50f,
                     }),
 
                 CarPixelArchetype.Roadster => new CarPixelArchetypeProfile(
-                    52, 126, 4,
+                    GameScale.CompactWidthPx - 2, GameScale.CompactLengthPx - 16, 4,
                     nosePinch: 0.18f, tailPinch: 0.26f, waistPinch: 0f,
                     fenderBulge: 0.14f, hoodScoopDepth: 0.55f, dualStripe: false,
                     layout: new CarFrameLayout
                     {
-                        AxleToEndSpan = 0.30f,
+                        AxleToEndSpan = GameScale.CompactAxleToEndSpan + 0.02f,
                         HoodTrunkLengthMultiplier = 0.78f,
                         DriverLineFraction = 0.40f,
                     }),

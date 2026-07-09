@@ -45,14 +45,15 @@ namespace ExpertParkmaster.Core
 
         public static CarFrameLayout SedanDefault => new CarFrameLayout
         {
-            AxleToEndSpan = 0.25f,
+            // ~2.65 m wheelbase on compact length (GameScale 1 u = 1 m).
+            AxleToEndSpan = GameScale.CompactAxleToEndSpan,
             HoodTrunkLengthMultiplier = 0.75f,
             DriverLineFraction = 0.50f,
         };
 
         public static CarFrameLayout CompactDefault => new CarFrameLayout
         {
-            AxleToEndSpan = 0.25f,
+            AxleToEndSpan = GameScale.CompactAxleToEndSpan,
             HoodTrunkLengthMultiplier = 0.70f,
             DriverLineFraction = 0.50f,
         };
@@ -71,10 +72,10 @@ namespace ExpertParkmaster.Core
             DriverLineFraction = 0.55f,
         };
 
-        /// <summary>Spy Hunter arcade sedan — tight overhangs, cockpit slightly forward.</summary>
+        /// <summary>Spy Hunter arcade sedan — compact wheelbase aligned to GameScale meters.</summary>
         public static CarFrameLayout SpyHunterDefault => new CarFrameLayout
         {
-            AxleToEndSpan = 0.22f,
+            AxleToEndSpan = GameScale.CompactAxleToEndSpan,
             HoodTrunkLengthMultiplier = 0.65f,
             DriverLineFraction = 0.48f,
         };

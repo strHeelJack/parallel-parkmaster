@@ -16,7 +16,7 @@ C:\Users\str.Heel(Jack)\Desktop\Projects\ExpertParkmaster\        ← docs + lau
 - **Owner:** Jack
 - **Engine:** **Unity 6** (6000.5.2f1) + **C#** — confirmed ship target (Godot dropped 2026-07-04)
 - **Platform:** **portrait mobile** primary; desktop/editor for dev + luxury wheel
-- **Status:** Phase 1 loop in Unity 6 — title → select → parallel park. 2026-07-08: input fix; snappier Ackermann + crawl steer; pivot tire overlays. **Private git** local at `Projects\ExpertParkmaster` (`main` @ initial commit) — push to private GitHub when remote exists.
+- **Status:** Phase 1 parallel park playable. **Scale: 1 world unit = 1 meter** (`GameScale`). Compact sedan reference only. ICR rear-axle pivot; discrete A/D notches; curb + geometry guides; ortho **12.5**.
 - **Git:** repo root = `Desktop\Projects\ExpertParkmaster` (not `Game/`). `Library/` ignored.
 
 ## Realm (anti-mix)

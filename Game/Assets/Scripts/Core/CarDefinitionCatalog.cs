@@ -5,8 +5,9 @@ namespace ExpertParkmaster.Core
 {
     public static class CarDefinitionCatalog
     {
-        public const int SpyHunterBodyWidthPx = 56;
-        public const int SpyHunterBodyHeightPx = 144;
+        // Compact reference @ GameScale (1 u = 1 m).
+        public static int SpyHunterBodyWidthPx => GameScale.CompactWidthPx;
+        public static int SpyHunterBodyHeightPx => GameScale.CompactLengthPx;
 
         private static readonly Dictionary<CarArchetype, CarDefinition> Registry = BuildRegistry();
 
