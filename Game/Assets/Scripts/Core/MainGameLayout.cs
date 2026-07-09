@@ -7,6 +7,9 @@ namespace ExpertParkmaster.Core
     /// </summary>
     public static class MainGameLayout
     {
+        /// <summary>Golden ratio — kept for playground / legacy layout helpers.</summary>
+        public const float Phi = CompassSquareSprites.GoldenRatio;
+
         public const float ReadyAngleDegrees = 0f;
 
         /// <summary>Side gap between player start and lead car.</summary>
