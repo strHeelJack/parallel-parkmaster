@@ -96,8 +96,9 @@ namespace ExpertParkmaster.Core
                 return;
             }
 
-            // Screen-correct: positive degrees toe right (local +Z), negative toe left.
-            wheels[index].localRotation = Quaternion.Euler(0f, 0f, steerDegrees);
+            // Physics δ sign is correct for the bicycle arc; art was mirrored on screen —
+            // negate Z so left lock toes left and right lock toes right for the player.
+            wheels[index].localRotation = Quaternion.Euler(0f, 0f, -steerDegrees);
         }
 
         private void EnsureBuilt()
