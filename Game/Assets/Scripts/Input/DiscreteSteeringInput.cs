@@ -48,25 +48,24 @@ namespace ExpertParkmaster.Input
         private float cooldownUntil;
 
         public int TargetNotch => targetNotch;
-        /// <summary>Screen-correct steer (−1 left … +1 right) for HUD / car.</summary>
-        public float CurrentSteer => -currentSteer;
-        public float TargetSteer => -NotchToSteer(targetNotch);
+        /// <summary>−1 full left … 0 straight … +1 full right (matches A/D and yellow HUD).</summary>
+        public float CurrentSteer => currentSteer;
+        public float TargetSteer => NotchToSteer(targetNotch);
         public string NotchLabel => NotchName(targetNotch);
         public float FullOuterLockDegrees => fullOuterLockDegrees;
         public float FullInnerLockDegrees => fullInnerLockDegrees;
-        public bool IsMoving => Mathf.Abs(currentSteer - TargetSteer) > 0.01f;
+        public bool IsMoving => Mathf.Abs(currentSteer - NotchToSteer(targetNotch)) > 0.01f;
         public float MoveProgress01
         {
             get
             {
                 float from = currentSteer;
-                float to = TargetSteer;
+                float to = NotchToSteer(targetNotch);
                 if (Mathf.Abs(to - from) < 0.001f)
                 {
                     return 1f;
                 }
 
-                // Progress along the active ramp toward target (approximate using last notch step).
                 return 1f - Mathf.Clamp01(Mathf.Abs(to - from) / 0.5f);
             }
         }
@@ -151,7 +150,9 @@ namespace ExpertParkmaster.Input
 
         private void ApplySteerToCar(float steer)
         {
-            inputAggregator?.SetSteerForced(-steer);
+            // A → negative steer (left), D → positive (right). No extra flip —
+            // an older screenSteer = -steer made keys and HUD opposite the tires.
+            inputAggregator?.SetSteerForced(steer);
 
             if (playerCar == null && inputAggregator != null)
             {
@@ -163,12 +164,8 @@ namespace ExpertParkmaster.Input
                 return;
             }
 
-            // Screen flip: internal notch −1 was showing as screen-right; negate so
-            // A / FULL LEFT toes left and D / FULL RIGHT toes right from the player view.
-            float screenSteer = -steer;
-            playerCar.SetDiscreteWheelSteer(screenSteer, fullOuterLockDegrees, fullInnerLockDegrees);
+            playerCar.SetDiscreteWheelSteer(steer, fullOuterLockDegrees, fullInnerLockDegrees);
 
-            // 2) Force the overlay tire transforms THIS frame (do not wait on LateUpdate).
             CarWheelState ws = playerCar.WheelState;
             CarWheelVisualizer visualizer = playerCar.GetComponent<CarWheelVisualizer>();
             if (visualizer == null)
