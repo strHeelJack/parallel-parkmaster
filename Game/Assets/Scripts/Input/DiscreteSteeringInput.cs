@@ -94,21 +94,23 @@ namespace ExpertParkmaster.Input
 
         public void StepLeft()
         {
+            // A / ← → toward FULL LEFT (notch 0). Was inverted vs screen — fixed.
             int prev = targetNotch;
             targetNotch = Mathf.Max(0, targetNotch - 1);
             if (targetNotch != prev)
             {
-                Debug.Log($"[Steer] dbl-tap LEFT: {NotchName(prev)} → {NotchName(targetNotch)}");
+                Debug.Log($"[Steer] dbl-tap LEFT (A): {NotchName(prev)} → {NotchName(targetNotch)} steer={NotchToSteer(targetNotch):+0.0;-0.0}");
             }
         }
 
         public void StepRight()
         {
+            // D / → → toward FULL RIGHT (notch 4).
             int prev = targetNotch;
             targetNotch = Mathf.Min(NotchCount - 1, targetNotch + 1);
             if (targetNotch != prev)
             {
-                Debug.Log($"[Steer] dbl-tap RIGHT: {NotchName(prev)} → {NotchName(targetNotch)}");
+                Debug.Log($"[Steer] dbl-tap RIGHT (D): {NotchName(prev)} → {NotchName(targetNotch)} steer={NotchToSteer(targetNotch):+0.0;-0.0}");
             }
         }
 
@@ -146,7 +148,7 @@ namespace ExpertParkmaster.Input
 
         private void ApplySteerToCar(float steer)
         {
-            inputAggregator?.SetSteerForced(steer);
+            inputAggregator?.SetSteerForced(-steer);
 
             if (playerCar == null && inputAggregator != null)
             {
@@ -158,8 +160,10 @@ namespace ExpertParkmaster.Input
                 return;
             }
 
-            // 1) Write wheel state degrees on the controller (HUD + physics).
-            playerCar.SetDiscreteWheelSteer(steer, fullOuterLockDegrees, fullInnerLockDegrees);
+            // Screen flip: internal notch −1 was showing as screen-right; negate so
+            // A / FULL LEFT toes left and D / FULL RIGHT toes right from the player view.
+            float screenSteer = -steer;
+            playerCar.SetDiscreteWheelSteer(screenSteer, fullOuterLockDegrees, fullInnerLockDegrees);
 
             // 2) Force the overlay tire transforms THIS frame (do not wait on LateUpdate).
             CarWheelState ws = playerCar.WheelState;

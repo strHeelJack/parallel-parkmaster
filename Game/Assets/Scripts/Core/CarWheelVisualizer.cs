@@ -96,8 +96,7 @@ namespace ExpertParkmaster.Core
                 return;
             }
 
-            // Match lock degrees 1:1 on local Z so HUD "FL:-48°" == Wheel_FL.localZ ≈ -48°.
-            // (Top-down +Y = hood; Z rotation turns the tire in the plane.)
+            // Screen-correct: positive degrees toe right (local +Z), negative toe left.
             wheels[index].localRotation = Quaternion.Euler(0f, 0f, steerDegrees);
         }
 
