@@ -1,6 +1,6 @@
 # ParallelParkmaster's ParkMania
 
-**Private** Unity 6 project — parallel-parking trainer (portrait 2D).
+Unity 6 parallel-parking trainer (portrait 2D). Lab repo for [revengie.com](https://revengie.com) / str.Heel(Jack).
 
 | | |
 |--|--|
@@ -34,7 +34,9 @@ ExpertParkmaster/
   README.md
 ```
 
-## Private GitHub + LFS
+## GitHub + LFS
+
+Public repo: [github.com/strHeelJack/ParallelParkmaster](https://github.com/strHeelJack/ParallelParkmaster)
 
 Local git lives at this folder root. Do **not** commit `Game/Library/`.
 
@@ -48,13 +50,13 @@ Local git lives at this folder root. Do **not** commit `Game/Library/`.
 
 Requires [Git LFS](https://git-lfs.com/) (`git lfs install` once per machine).
 
-Create the empty **private** repo on GitHub (enable LFS on the account/org), then:
+Create the empty **public** repo `ParallelParkmaster` on GitHub (no README), then:
 
 ```powershell
 cd "C:\Users\str.Heel(Jack)\Desktop\Projects\ExpertParkmaster"
-git remote add origin https://github.com/<YOU>/<REPO>.git
+git remote add origin https://github.com/strHeelJack/ParallelParkmaster.git
 git branch -M main
 git push -u origin main
 ```
 
-First push uploads LFS objects automatically. GitHub free LFS quota applies even on private repos.
+First push uploads LFS objects automatically. GitHub free LFS quota applies.
