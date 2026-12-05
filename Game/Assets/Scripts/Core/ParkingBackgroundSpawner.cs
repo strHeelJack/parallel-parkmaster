@@ -118,12 +118,31 @@ namespace ExpertParkmaster.Core
 
         private static void AddHazard(GameObject target, string hazardLabel)
         {
-            target.AddComponent<BoxCollider2D>().size = Vector2.one;
-            var hazard = target.AddComponent<ParkingHazard>();
-            var field = typeof(ParkingHazard).GetField(
-                "hazardLabel",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            field?.SetValue(hazard, hazardLabel);
+            // Do NOT put size=(1,1) colliders under a scaled Floor — they become giant
+            // and register "curb" hits through the lot centerline. Prefer no hazard on
+            // paint-only background props; main game uses ParkingCurb + WorldShape2D.
+            // If a caller still requests hazards, skip adding broken scaled colliders.
+            if (target == null)
+            {
+                return;
+            }
+
+            Vector3 lossy = target.transform.lossyScale;
+            if (Mathf.Abs(lossy.x) > 1.05f || Mathf.Abs(lossy.y) > 1.05f)
+            {
+                Debug.LogWarning(
+                    $"[Background] Skipping hazard '{hazardLabel}' on '{target.name}' — " +
+                    $"lossyScale {lossy} would inflate the hitbox. Use WorldShape2D / ParkingCurb.");
+                return;
+            }
+
+            if (target.GetComponent<BoxCollider2D>() == null)
+            {
+                target.AddComponent<BoxCollider2D>().size = Vector2.one;
+            }
+
+            var hazard = target.GetComponent<ParkingHazard>() ?? target.AddComponent<ParkingHazard>();
+            hazard.Configure(string.IsNullOrEmpty(hazardLabel) ? "wall" : hazardLabel);
         }
     }
 }

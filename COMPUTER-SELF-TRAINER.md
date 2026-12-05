@@ -33,7 +33,18 @@ No middle mouse needed: **Game tab + Play** is the real test.
 | Reverse | **S**, scroll wheel down | same |
 | Brake | **Space**, trackball right-click, **or W while rolling reverse / S while rolling forward** (engine brake) | same |
 | Steer (discrete) | **Double-tap A** / **Double-tap D** (or ←/→) | `GameSystems` → `Discrete Steering Input` |
+| **Park (finish)** | **P** or green **PARK** button (when mostly in bay + stopped) | no auto-win |
 | Touch pedals | GAS / REV / BRAKE buttons (left side) | always work in Game view |
+
+### Lives / penalties
+
+| Hit | Overlay | Effect |
+|-----|---------|--------|
+| **Curb** (or wall) | red **CURB** | instant −1 life, freeze, tap/auto → reset cars |
+| **Lead / other car** | red **CRASH!** | same −1 life flow |
+| 0 lives | **GAME OVER** | back to vehicle select |
+
+Player-side `PlayerHazardSensor` detects hits (static curb/lead alone do not get collision messages). Console must log `[Parking] Fail #…` on each hit.
 
 ### Discrete wheel notches (road wheels)
 
@@ -198,6 +209,42 @@ After Unity recompiles (bottom-right spinner done):
 3. Click inside Game view → hold **W**
 4. Expect HUD `W:true thr:1.0 speed` rising above `0`
 
+### 2026-07-18 feel + win juice
+
+- `CarController` **Feel**: softer launch, longer coast, crawl assist, `yawFeel` scales effective lock (ICR stays consistent)
+- Successful park → **PARKED!** overlay with `+score` punch (tap or ~2s)
+- HUD tracks session total; parking zone locks until reset (no re-score spam)
+
+After recompile: **ParkMaster → Play Main Game** → Game tab → park slowly in the green bay → expect green **PARKED!** banner.
+
+### 2026-07-18 P-to-Park finish (hardened)
+
+- Drive the **nose into the green box**, slow down, press **P** or green **PARK**
+- Ready if car **center** is in/near bay (with padding) **or** ~12%+ overlap, and speed ≲ 1.15
+- Console success: `[Park] CONFIRMED …` then `[Parking] Win park …` / `[Banner] Show Win`
+- Denied: `[Park] P pressed — not ready: …` (read the reason)
+- Bay collider is **unscaled world meters**; art is on child `BayVisual`
+- Win notifies session **directly** (not only via score event)
+- After code change: **ParkMaster → Play Main Game** so the bay is rebuilt
+
+### 2026-07-18 result banners (win / curb / crash)
+
+- Shared class: `ResultMessageBanner` (+ `UiOverlayFont` — OS font if LegacyRuntime is null)
+- **CURB / CRASH / GAME OVER / PARKED!** must show text on the card (not an empty dark box)
+- Win holds **~3s** (or tap after min hold) **before** cars reset — no instant next-life blip
+- Console: `[Banner] Show …` and `[Parking] Win park … showing PARKED!`
+- Rebuild: **ParkMaster → Play Main Game** if overlays are missing from an old scene
+
+### 2026-07-18 camera — always fit whole challenge
+
+- After spawn, camera **auto-frames** lead + player start + green bay + curb
+- **Limo / truck leads** zoom out so the bay is **not** cut off at the bottom
+- Bottom margin reserved for GAS/REV/BRAKE + PARK UI
+- Console: `[Camera] FramePlayable ortho=…`
+- **Game tab** aspect: set **9:16 Portrait** or **720×1280** (dropdown on Game view — *not* Unity Hub)
+
+If bay still clips: confirm Game aspect is portrait, then check Console for ortho value (limo/semi should be **> 12.5**).
+
 ---
 
 ## Related docs
@@ -208,4 +255,4 @@ After Unity recompiles (bottom-right spinner done):
 
 ---
 
-*Last updated: 2026-07-08 — drive/input harden pass.*
+*Last updated: 2026-07-18 — feel tune + ParkSuccessOverlay.*

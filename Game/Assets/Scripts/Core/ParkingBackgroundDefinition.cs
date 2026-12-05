@@ -17,9 +17,11 @@ namespace ExpertParkmaster.Core
         public bool UseGrassInfieldTile;
         public bool SpawnMudOverlay;
         public Vector3 MudOverlayLocalPosition = new Vector3(3f, -3f, 0f);
-        public bool SpawnLeftCurb = true;
+        // Paint-only left strip is confusing next to the real gameplay Curb (right of lead).
+        // Main game uses Curb.SpawnBesideLead — keep background free of fake curb props.
+        public bool SpawnLeftCurb = false;
         public Color CurbColor = new Color(0.5f, 0.52f, 0.55f);
-        public bool SpawnBoundaryWalls = true;
+        public bool SpawnBoundaryWalls = false;
         public string LeftHazardLabel = "curb";
 
         public ParkingBackgroundDefinition Clone()

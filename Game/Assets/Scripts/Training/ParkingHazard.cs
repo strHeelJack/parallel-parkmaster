@@ -1,31 +1,21 @@
-using ExpertParkmaster.Core;
 using UnityEngine;
 
 namespace ExpertParkmaster.Training
 {
     /// <summary>
-    /// Curb or obstacle collision — triggers a parking fail and car reset.
+    /// Label only on a solid object (lead "crash", curb "curb").
+    /// Does not own colliders and does not register fails — the car / curb classes own contact.
     /// </summary>
-    [RequireComponent(typeof(Collider2D))]
+    [DisallowMultipleComponent]
     public class ParkingHazard : MonoBehaviour
     {
         [SerializeField] private string hazardLabel = "curb";
 
-        private void Awake()
-        {
-            Collider2D collider = GetComponent<Collider2D>();
-            collider.isTrigger = false;
-        }
+        public string HazardLabel => hazardLabel;
 
-        private void OnCollisionEnter2D(Collision2D collision)
+        public void Configure(string label)
         {
-            if (collision.collider.GetComponent<CarController>() == null)
-            {
-                return;
-            }
-
-            ParkingSessionController session = FindFirstObjectByType<ParkingSessionController>();
-            session?.RegisterFail(hazardLabel);
+            hazardLabel = string.IsNullOrEmpty(label) ? "curb" : label;
         }
     }
 }

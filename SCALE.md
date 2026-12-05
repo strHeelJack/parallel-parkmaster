@@ -22,12 +22,22 @@ Large vehicles (limo, semi) are **not** scale-authoritative yet.
 | Bay extra length | +1.0 beyond car |
 | Gap lead → bay | 0.9 |
 | Curb clearance | 0.25 |
-| Ortho size | **12.5** (half-height m) |
+| Ortho size (baseline) | **12.5** (half-height m) |
+| Auto-frame | **Always fit whole challenge** — limo/truck leads zoom out |
+| Min / max ortho | **10** / **26** (max may stretch slightly for extreme leads) |
+| Frame margin | **1.6 m** around playable |
+| Bottom UI pad | **2.8 m** so bay sits above GAS/PARK chrome |
 
 ## Code
 
-- `GameScale.cs` — helpers `ToWorld` / `ToMeters`
+- `GameScale.cs` — helpers `ToWorld` / `ToMeters`, camera pad constants
+- `ParkingCameraController.FramePlayable` — fit lead + player + bay + curb
+- `MainGameLevelSetup.FrameChallengeCamera` — runs after bay spawn
 - Axles: `CarFrameLayout` uses `CompactAxleToEndSpan`
 - Physics: `CarController` measures axle distance for L
 - Guides: `ParkingGeometryGuides` on player
 - Curb: `ParkingCurb` on main game spawn
+
+## Editor playtest
+
+Game tab aspect → **9:16** or **720×1280** (not Unity Hub). See Desktop `ParkMania-CheatSheet.md`.

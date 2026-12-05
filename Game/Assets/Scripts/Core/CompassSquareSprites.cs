@@ -677,15 +677,19 @@ namespace ExpertParkmaster.Core
             }
         }
 
-        private static IReadOnlyList<SemiAxleSpec> GetStandardEighteenWheelerAxles()
+        private static IReadOnlyList<SemiAxleSpec> GetStandardEighteenWheelerAxles(SemiTruckStyle style)
         {
+            // lengthT: 0 = trailer rear bumper, 1 = cab nose. Trailer body ≈ 0..0.68.
+            // Regular (grey/orange): rearmost dual sits ~85% back along the trailer (near bumper).
+            float rearTrailerAxle = style == SemiTruckStyle.Regular ? 0.10f : 0.17f;
+
             return new[]
             {
                 new SemiAxleSpec(0.90f, SemiAxleKind.SteerSingle),
                 new SemiAxleSpec(0.78f, SemiAxleKind.DualPair),
                 new SemiAxleSpec(0.73f, SemiAxleKind.DualPair),
                 new SemiAxleSpec(0.44f, SemiAxleKind.DualPair),
-                new SemiAxleSpec(0.17f, SemiAxleKind.DualPair),
+                new SemiAxleSpec(rearTrailerAxle, SemiAxleKind.DualPair),
             };
         }
 
@@ -695,7 +699,7 @@ namespace ExpertParkmaster.Core
             CarPalette palette,
             SemiTruckStyle style)
         {
-            IReadOnlyList<SemiAxleSpec> axles = GetStandardEighteenWheelerAxles();
+            IReadOnlyList<SemiAxleSpec> axles = GetStandardEighteenWheelerAxles(style);
 
             CarPixelArchetypeProfile semiProfile = CarPixelArchetypeProfile.Get(CarPixelArchetype.SemiRig);
             int dualTire = Mathf.Max(5, frame.SizeW(1f / 6f));
@@ -1014,6 +1018,7 @@ namespace ExpertParkmaster.Core
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             texture.filterMode = FilterMode.Point;
             Color clear = new Color(0f, 0f, 0f, 0f);
+            Color fill = new Color(line.r, line.g, line.b, 0.22f);
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
@@ -1022,8 +1027,16 @@ namespace ExpertParkmaster.Core
                 }
             }
 
-            int curbW = Mathf.Max(1, Mathf.RoundToInt(width / 8f));
-            StrokeRect(texture, 0, 0, width - 1, height - 1, line);
+            // Soft fill so the finish box reads on asphalt, then thick outline.
+            FillRect(texture, 0, 0, width - 1, height - 1, fill);
+            int stroke = Mathf.Max(3, Mathf.RoundToInt(Mathf.Min(width, height) / 18f));
+            for (int i = 0; i < stroke; i++)
+            {
+                StrokeRect(texture, i, i, width - 1 - i, height - 1 - i, line);
+            }
+
+            // Curb-side hash (left edge) — classic parking-stall cue.
+            int curbW = Mathf.Max(stroke + 1, Mathf.RoundToInt(width / 8f));
             FillRect(texture, 0, 0, curbW, height - 1, line);
             texture.Apply();
             return Sprite.Create(

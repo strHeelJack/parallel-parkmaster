@@ -59,7 +59,7 @@ namespace ExpertParkmaster.Core.Vehicles
             return null;
         }
 
-        public VehicleKindData PickRandomParked(string playerVehicleId)
+        public VehicleKindData PickRandomParked(string playerVehicleId, string excludeLeadId = null)
         {
             var pool = new List<VehicleKindData>();
 
@@ -88,6 +88,23 @@ namespace ExpertParkmaster.Core.Vehicles
             if (pool.Count == 0)
             {
                 return null;
+            }
+
+            if (!string.IsNullOrEmpty(excludeLeadId) && pool.Count > 1)
+            {
+                var filtered = new List<VehicleKindData>();
+                for (int i = 0; i < pool.Count; i++)
+                {
+                    if (pool[i] != null && pool[i].VehicleId != excludeLeadId)
+                    {
+                        filtered.Add(pool[i]);
+                    }
+                }
+
+                if (filtered.Count > 0)
+                {
+                    pool = filtered;
+                }
             }
 
             return pool[Random.Range(0, pool.Count)];

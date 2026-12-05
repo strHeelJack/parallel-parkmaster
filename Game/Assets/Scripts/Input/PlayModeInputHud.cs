@@ -46,15 +46,18 @@ namespace ExpertParkmaster.Input
                 ? $"{r:+0.0;-0.0}m"
                 : "∞";
 
-            // Compact: notch + speed + radius (meters)
+            // Compact: gear + notch + speed + radius (meters)
             string notch = discrete != null ? discrete.NotchLabel : "—";
-            line1 = $"{notch}  v:{car.DebugLongSpeed:+0.00;-0.00}m/s  R:{rTxt}";
+            string gear = TransmissionController.Current != null
+                ? TransmissionController.Label(TransmissionController.Current.Gear)
+                : "D";
+            line1 = $"[{gear}] {notch}  v:{car.DebugLongSpeed:+0.00;-0.00}m/s  R:{rTxt}";
 
             if (showVerbose && discrete != null)
             {
                 line2 =
                     $"[{discrete.TargetNotch}] δ:{car.FrontSteerAngleDegrees:+0.0;-0.0}°  " +
-                    $"ω:{car.DebugOmega:+0.00;-0.00}  A/D dbl-tap";
+                    $"ω:{car.DebugOmega:+0.00;-0.00}  A/D one notch";
             }
             else if (discrete != null)
             {

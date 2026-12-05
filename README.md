@@ -8,6 +8,11 @@ Unity 6 parallel-parking trainer (portrait 2D). Lab repo for [revengie.com](http
 | **Open this folder in Hub** | `Game/` |
 | **Owner** | Jack (`strHeelJack`) |
 
+## TODO when you come back
+
+- [ ] Unity Hub → **Add** this project’s `Game/` folder (path changed 2026-09-04). Old Hub listing is stale.
+- [ ] Docs that used to live on Desktop: `DOCS-DESKTOP\` (cheat sheet, total plan, seed PDFs).
+
 ## Quick start
 
 1. Unity Hub → **Add** → select `Game/`

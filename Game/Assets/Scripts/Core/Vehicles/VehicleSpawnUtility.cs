@@ -1,6 +1,8 @@
+using ExpertParkmaster.Training;
 using ExpertParkmaster.UI;
 using UnityEngine;
 
+// GameplayPhysics2D lives in parent namespace ExpertParkmaster.Core
 namespace ExpertParkmaster.Core.Vehicles
 {
     /// <summary>
@@ -38,6 +40,7 @@ namespace ExpertParkmaster.Core.Vehicles
 
             if (!drivable)
             {
+                // Strip drive only — CarVehicle.ConfigureAsLead owns kinematic solid setup.
                 StripDrivingComponents(instance);
             }
 
@@ -46,6 +49,7 @@ namespace ExpertParkmaster.Core.Vehicles
 
         /// <summary>
         /// Removes drive/gallery components left on baked prefabs used as static showcases.
+        /// Physics solid box is applied later by <see cref="CarVehicle.ConfigureAsLead"/>.
         /// </summary>
         public static void StripDrivingComponents(GameObject instance)
         {
@@ -55,13 +59,8 @@ namespace ExpertParkmaster.Core.Vehicles
             }
 
             DestroyComponent(instance.GetComponent<CarController>());
-            DestroyComponent(instance.GetComponent<Rigidbody2D>());
+            DestroyComponent(instance.GetComponent<PlayerHazardSensor>());
             DestroyComponent(instance.GetComponent<VehicleGalleryPicker>());
-
-            if (instance.GetComponent<BoxCollider2D>() == null)
-            {
-                instance.AddComponent<BoxCollider2D>();
-            }
         }
 
         private static void DestroyComponent(Component component)
@@ -118,7 +117,8 @@ namespace ExpertParkmaster.Core.Vehicles
                 controller.enabled = false;
             }
 
-            // Controller may have been added after visualizer Awake — force rebind + tire build.
+            // Controller may have been added after wheels Awake — force rebind + tire build.
+            instance.GetComponent<CarWheelSet>()?.Rebuild();
             instance.GetComponent<CarWheelVisualizer>()?.Rebuild();
         }
 
@@ -142,35 +142,31 @@ namespace ExpertParkmaster.Core.Vehicles
             }
 
             var vehicle = root.AddComponent<CarVehicle>();
-            // RequireComponent may auto-add CarWheelVisualizer; ensure one is present after controller.
-            if (root.GetComponent<CarWheelVisualizer>() == null)
+            // RequireComponent auto-adds CarWheelSet + CarWheelVisualizer facade.
+            if (root.GetComponent<CarWheelSet>() == null)
             {
-                root.AddComponent<CarWheelVisualizer>();
+                root.AddComponent<CarWheelSet>();
             }
 
             vehicle.ApplyDefinition(kind.CreateDefinition());
-            root.GetComponent<CarWheelVisualizer>()?.Rebuild();
+            root.GetComponent<CarWheelSet>()?.Rebuild();
 
             return root;
         }
 
         private static void EnsureDrivablePhysics(GameObject root)
         {
+            // Minimal RB so CarController RequireComponent is satisfied at spawn.
+            // Final solid box + Continuous Dynamic is owned by CarVehicle.ConfigureAsPlayer.
             Rigidbody2D body = root.GetComponent<Rigidbody2D>();
             if (body == null)
             {
                 body = root.AddComponent<Rigidbody2D>();
             }
 
-            // Prefabs / gallery copies must never stay Static or Kinematic.
             body.bodyType = RigidbodyType2D.Dynamic;
             body.simulated = true;
             body.gravityScale = 0f;
-            body.angularDamping = 3f;
-            body.linearDamping = 1.2f;
-            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
-            body.constraints = RigidbodyConstraints2D.None;
-            body.WakeUp();
         }
     }
 }

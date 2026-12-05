@@ -16,7 +16,9 @@ C:\Users\str.Heel(Jack)\Desktop\Projects\ExpertParkmaster\        ← docs + lau
 - **Owner:** Jack
 - **Engine:** **Unity 6** (6000.5.2f1) + **C#** — confirmed ship target (Godot dropped 2026-07-04)
 - **Platform:** **portrait mobile** primary; desktop/editor for dev + luxury wheel
-- **Status:** Phase 1 parallel park playable. **Scale: 1 world unit = 1 meter** (`GameScale`). Compact sedan reference only. ICR rear-axle pivot; discrete A/D notches; curb + geometry guides; ortho **12.5**.
+- **Status:** Phase 1 parallel park playable. **Scale: 1 world unit = 1 meter** (`GameScale`). Compact sedan reference only. ICR rear-axle pivot; discrete A/D notches; curb + geometry guides; ortho **12.5**. Feel knobs + `ParkSuccessOverlay` win juice (2026-07-18).
+- **Haptics (2026-08-06):** `ParkingHapticsDriver` — modes **OFF / INFO / FULL**, intensity scale, Android VibrationEffect. Title **Options** for prefs. Note: `notes/2026-08-06-haptics-on-device-test.md`.
+- **Controls (2026-08-06):** W gas hold · S brake hold · coast on release · **U/I/O/P = R/N/D/P** · A/D steer notches · on-screen GAS/BRAKE + vertical gear stick. Note: `notes/2026-08-06-controls-gear-pedals.md`.
 - **Git:** repo root = `Desktop\Projects\ExpertParkmaster` (not `Game/`). `Library/` ignored.
 
 ## Realm (anti-mix)
@@ -65,4 +67,4 @@ Mobile: gas/brake touch zones. Desktop: mousewheel + WASD. PP mode: steering dis
 > Continue **expert-parkmaster**. Unity 6 only. Portrait vector parking first; roll zoom; arcade modes later. Read MEMORY.md — no book mixing.
 
 ---
-*Last updated: 2026-07-05*
+*Last updated: 2026-08-06 — haptics OFF/INFO/FULL + Android phone test*

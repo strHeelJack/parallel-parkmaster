@@ -38,10 +38,13 @@ namespace ExpertParkmaster.Input
             switch (zone)
             {
                 case PedalZone.Forward:
-                    inputAggregator.SetForward(1f);
+                    // Accelerator only — direction from TransmissionController gear.
+                    inputAggregator.SetGas(1f);
                     break;
                 case PedalZone.Reverse:
-                    inputAggregator.SetReverse(1f);
+                    // Legacy: force Reverse gear + gas while held (old REV button).
+                    TransmissionController.Ensure().SetGear(TransmissionGear.Reverse);
+                    inputAggregator.SetGas(1f);
                     break;
                 case PedalZone.Brake:
                     inputAggregator.SetBrake(1f);

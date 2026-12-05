@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace ExpertParkmaster.UI
 {
     /// <summary>
-    /// Title page: startup logos, Start, Options, rotating testimonials.
+    /// Title page: startup logos, Start, Options (haptics PlayerPrefs), rotating testimonials.
     /// </summary>
     public class TitleScreenController : MonoBehaviour
     {
@@ -14,6 +14,8 @@ namespace ExpertParkmaster.UI
         [SerializeField] private GameObject mainMenuRoot;
         [SerializeField] private GameObject optionsPanel;
         [SerializeField] private string vehicleSelectSceneName = SceneFlow.VehicleSelectScene;
+
+        private OptionsMenuController optionsMenu;
 
         private void Awake()
         {
@@ -26,6 +28,9 @@ namespace ExpertParkmaster.UI
             {
                 optionsPanel.SetActive(false);
             }
+
+            optionsMenu = GetComponent<OptionsMenuController>() ?? gameObject.AddComponent<OptionsMenuController>();
+            optionsMenu.Configure(optionsPanel);
         }
 
         private void Start()
@@ -55,19 +60,18 @@ namespace ExpertParkmaster.UI
 
         public void OnOptionsPressed()
         {
-            if (optionsPanel != null)
-            {
-                optionsPanel.SetActive(true);
-            }
+            optionsMenu ??= GetComponent<OptionsMenuController>() ?? gameObject.AddComponent<OptionsMenuController>();
+            optionsMenu.Configure(optionsPanel);
+            optionsMenu.ShowAndBuild();
         }
 
         public void OnOptionsClosePressed()
         {
+            optionsMenu?.Hide();
             if (optionsPanel != null)
             {
                 optionsPanel.SetActive(false);
             }
         }
-
     }
 }

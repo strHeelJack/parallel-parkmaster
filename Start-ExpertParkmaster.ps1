@@ -1,5 +1,5 @@
 # ParallelParkmaster's ParkMania — Unity startup
-# Canonical: Desktop\Projects\ExpertParkmaster\Start-ExpertParkmaster.ps1
+# Canonical: this folder, next to Game\
 
 $ErrorActionPreference = 'Stop'
 

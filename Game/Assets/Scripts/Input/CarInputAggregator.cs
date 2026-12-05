@@ -4,15 +4,17 @@ using UnityEngine;
 namespace ExpertParkmaster.Input
 {
     /// <summary>
-    /// Merges keyboard, touch, and trackball into one car command each frame.
+    /// Merges keyboard, touch, and luxury devices into one car command each frame.
+    /// Gas is always accelerator; <see cref="TransmissionController"/> maps Drive/Reverse.
     /// Uses Max so inactive sources that write 0 cannot clobber an active source.
     /// </summary>
     public class CarInputAggregator : MonoBehaviour
     {
         [SerializeField] private CarController car;
+        [SerializeField] private TransmissionController transmission;
 
-        private float forward;
-        private float reverse;
+        private float gas;
+        private float reversePedal; // legacy / wheel only — preferred path is gear + gas
         private float brake;
         private float steer;
         private bool steerWritten;
@@ -21,32 +23,42 @@ namespace ExpertParkmaster.Input
         public float LastThrottle { get; private set; }
         public float LastBrake { get; private set; }
         public float LastSteer { get; private set; }
+        public float LastGas { get; private set; }
 
         public void Bind(CarController target)
         {
             car = target;
         }
 
-        /// <summary>Only raises forward (never zeros another device mid-frame).</summary>
-        public void SetForward(float value)
+        public void BindTransmission(TransmissionController gearBox)
+        {
+            transmission = gearBox;
+        }
+
+        /// <summary>Accelerator 0–1 (direction comes from gear).</summary>
+        public void SetGas(float value)
         {
             float clamped = Mathf.Clamp01(value);
-            if (clamped > forward)
+            if (clamped > gas)
             {
-                forward = clamped;
+                gas = clamped;
             }
         }
 
+        /// <summary>Legacy forward pedal — same as gas.</summary>
+        public void SetForward(float value) => SetGas(value);
+
+        /// <summary>
+        /// Legacy reverse pedal. Prefer gear=R + gas. Still accepted so old UI does not break mid-migrate.
+        /// </summary>
         public void SetReverse(float value)
         {
             float clamped = Mathf.Clamp01(value);
-            if (clamped > reverse)
+            if (clamped > reversePedal)
             {
-                reverse = clamped;
+                reversePedal = clamped;
             }
         }
-
-        public void SetGas(float value) => SetForward(value);
 
         public void SetBrake(float value)
         {
@@ -69,8 +81,7 @@ namespace ExpertParkmaster.Input
         }
 
         /// <summary>
-        /// Discrete / ramped steering must always win (including 0 and mid-lock),
-        /// otherwise LateUpdate would snap the road wheels back to center.
+        /// Discrete / ramped steering must always win (including 0 and mid-lock).
         /// </summary>
         public void SetSteerForced(float value)
         {
@@ -80,23 +91,65 @@ namespace ExpertParkmaster.Input
 
         private void LateUpdate()
         {
-            float throttle = forward;
-            if (reverse > forward)
+            if (transmission == null)
             {
-                throttle = -reverse;
+                transmission = TransmissionController.Current ?? TransmissionController.Ensure();
             }
 
+            TransmissionGear gear = transmission != null
+                ? transmission.Gear
+                : TransmissionGear.Drive;
+
+            float throttle = 0f;
+            float appliedBrake = brake;
+
+            switch (gear)
+            {
+                case TransmissionGear.Drive:
+                    throttle = gas;
+                    // Legacy reverse pedal can still pull reverse if someone uses old REV UI.
+                    if (reversePedal > gas)
+                    {
+                        throttle = -reversePedal;
+                    }
+
+                    break;
+
+                case TransmissionGear.Reverse:
+                    throttle = -gas;
+                    break;
+
+                case TransmissionGear.Neutral:
+                    // Natural coast — no power from gas; brake still works.
+                    throttle = 0f;
+                    break;
+
+                case TransmissionGear.Park:
+                    throttle = 0f;
+                    // Hold the car still while in Park.
+                    appliedBrake = Mathf.Max(appliedBrake, 1f);
+                    break;
+            }
+
+            // S / Down / legacy REV pedal: backward on this car, in D, N, or R.
+            // Park stays planted. A bigger reverse request wins over gas.
+            if (gear != TransmissionGear.Park && reversePedal > gas)
+            {
+                throttle = -reversePedal;
+            }
+
+            LastGas = gas;
             LastThrottle = throttle;
-            LastBrake = brake;
+            LastBrake = appliedBrake;
             LastSteer = steer;
 
             if (car != null)
             {
-                car.SetInputs(throttle, brake, steer);
+                car.SetInputs(throttle, appliedBrake, steer);
             }
 
-            forward = 0f;
-            reverse = 0f;
+            gas = 0f;
+            reversePedal = 0f;
             brake = 0f;
             steer = 0f;
             steerWritten = false;

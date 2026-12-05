@@ -3,7 +3,7 @@
 ## Project path (copy this into Hub → Add project from disk)
 
 ```
-C:\Users\str.Heel(Jack)\Desktop\Projects\ExpertParkmaster\Game
+C:\Users\str.Heel(Jack)\Desktop\Projects\WEBSITES\Revengie Website\CODE\ParallelParkmaster\Game
 ```
 
 ## Quick start
@@ -19,17 +19,18 @@ Or double-click **`ParallelParkmaster's ParkMania`** in `Desktop\ExpertParkMaste
 
 | Input | Action |
 |-------|--------|
-| **GAS** button / **W** | Drive forward (hood = +Y) |
-| **REV** button / **S** | Reverse / back up |
-| **BRAKE** / **Space** | Stop |
-| **A / D** or swipe | Steer (when training mode allows) |
+| **GAS** hold / **W** | Accelerator (direction from gear) |
+| **BRAKE** hold / **S** / Space | Brake; release gas to **coast** |
+| **R/N/D/P** stick / **U I O P** | Reverse · Neutral · Drive · Park |
+| **A / D** (double-tap) | Steer notches left / right |
+| **PARK** button / **P** | Park gear + confirm when ready in bay |
 
 ## What you should see
 
 - Top-down **2D** parking lot (grey tiles, curb on the left).
 - **Two cars** in parallel **ready stance** — red player behind, grey lead car ahead.
 - **Compass marker** on each car hood (gold on red, silver on grey) showing forward.
-- Green **parking bay** outline between them.
+- Green **parking bay** outline **behind** the lead car (same lane — finish box).
 - Left-side **GAS / REV / BRAKE** touch pedals.
 
 Baseline art is procedural squares (compass + square) — no external assets required.

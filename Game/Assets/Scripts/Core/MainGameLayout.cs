@@ -29,7 +29,7 @@ namespace ExpertParkmaster.Core
 
         /// <summary>
         /// Parallel bay center behind the lead car (same lane X = 0).
-        /// Gap = real-ish open space, not φ-scaled toy gap.
+        /// Lead faces +Y; behind = −Y (rear bumper side).
         /// </summary>
         public static Vector3 ParkingBay(CarDefinition lead)
         {
@@ -37,7 +37,7 @@ namespace ExpertParkmaster.Core
             float bayLen = GameScale.ToWorld(
                 GameScale.ParallelBayLengthM(GameScale.CompactLengthM));
             float gap = GameScale.ToWorld(GameScale.BayGapBehindLeadM);
-            float bayCenterY = leadHalfLen + gap + bayLen * 0.5f;
+            float bayCenterY = -(leadHalfLen + gap + bayLen * 0.5f);
             return new Vector3(0f, bayCenterY, 0f);
         }
 

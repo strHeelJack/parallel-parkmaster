@@ -106,10 +106,10 @@ namespace ExpertParkmaster.EditorTools
             rect.offsetMax = Vector2.zero;
             panel.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
 
-            CreateLabel(panel.transform, "OptionsTitle", new Vector2(0.5f, 0.62f), new Vector2(600f, 80f), 36, "Options");
-            CreateLabel(panel.transform, "OptionsHint", new Vector2(0.5f, 0.5f), new Vector2(800f, 120f), 22,
-                "Volume and controls land here.");
-            CreateButton(panel.transform, "CloseOptionsButton", new Vector2(0.5f, 0.32f), "BACK", new Color(0.5f, 0.5f, 0.55f));
+            CreateLabel(panel.transform, "OptionsTitle", new Vector2(0.5f, 0.72f), new Vector2(600f, 80f), 36, "Options");
+            CreateLabel(panel.transform, "OptionsHint", new Vector2(0.5f, 0.58f), new Vector2(800f, 80f), 20,
+                "Haptics + controls (built at runtime too).");
+            CreateButton(panel.transform, "CloseOptionsButton", new Vector2(0.5f, 0.12f), "BACK", new Color(0.5f, 0.5f, 0.55f));
             panel.SetActive(false);
             return panel;
         }

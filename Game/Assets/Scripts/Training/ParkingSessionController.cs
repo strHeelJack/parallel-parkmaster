@@ -1,37 +1,24 @@
 using ExpertParkmaster.Core;
+using ExpertParkmaster.Game;
 using ExpertParkmaster.Input;
-using ExpertParkmaster.UI;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace ExpertParkmaster.Training
 {
     /// <summary>
-    /// Three lives per level. Crash costs one life, resets both cars, game over returns to character select.
+    /// LEGACY shell — MainGame run is owned by <see cref="RunDirector"/> + bus.
+    /// Kept so old scene components do not missing-script; disabled at runtime by RunDirector.
+    /// All fail/win calls only forward to <see cref="GameplayBus"/>.
     /// </summary>
     public class ParkingSessionController : MonoBehaviour
     {
         [SerializeField] private CarController car;
-        [SerializeField] private CarInputAggregator inputAggregator;
-        [SerializeField] private ScoreManager scoreManager;
-        [SerializeField] private CrashLifeOverlay crashOverlay;
-        [SerializeField] private MainGameLevelSetup levelSetup;
-        [SerializeField] private Vector3 spawnPosition = Vector3.zero;
-        [SerializeField] private float spawnAngle;
-        [SerializeField] private int startingLives = SceneFlow.StartingLives;
-        [SerializeField] private float winResetDelaySeconds = 2f;
-        [SerializeField] private string vehicleSelectSceneName = SceneFlow.VehicleSelectScene;
 
-        private Text scoreLabel;
-        private int livesRemaining;
-        private int failCount;
-        private float failCooldown;
-        private float winResetTimer;
-        private bool crashShowing;
-
-        public int FailCount => failCount;
-        public int LivesRemaining => livesRemaining;
+        public CarController PlayerCar => car;
+        public int LivesRemaining => FindFirstObjectByType<Lives>()?.Current ?? 0;
+        public int SessionScoreTotal => FindFirstObjectByType<Points>()?.Total ?? 0;
+        public int FailCount => 0;
+        public bool IsWinHoldActive => FindFirstObjectByType<WinFlow>()?.IsBusy ?? false;
 
         public void Configure(
             CarController target,
@@ -39,149 +26,41 @@ namespace ExpertParkmaster.Training
             Vector3 spawn,
             float angle,
             CarInputAggregator aggregator = null,
-            CrashLifeOverlay overlay = null,
+            UI.CrashLifeOverlay overlay = null,
             CarVehicle leadVehicle = null,
             Vector3 leadSpawn = default,
             int lives = SceneFlow.StartingLives)
         {
             car = target;
-            scoreManager = scoring;
-            spawnPosition = spawn;
-            spawnAngle = angle;
-            inputAggregator = aggregator;
-            crashOverlay = overlay;
-            startingLives = lives;
-            levelSetup ??= FindFirstObjectByType<MainGameLevelSetup>();
+            // No local lives/UI — RunDirector owns the run.
         }
 
-        private void Awake()
+        public void BindPlayerCar(CarController target, Vector3 spawn)
         {
-            scoreLabel = GameObject.Find("ScoreLabel")?.GetComponent<Text>()
-                ?? GameObject.Find("HudLabel")?.GetComponent<Text>();
-            scoreManager ??= FindFirstObjectByType<ScoreManager>();
-            car ??= FindFirstObjectByType<CarController>();
-            inputAggregator ??= FindFirstObjectByType<CarInputAggregator>();
-            crashOverlay ??= FindFirstObjectByType<CrashLifeOverlay>();
-            levelSetup ??= FindFirstObjectByType<MainGameLevelSetup>();
-        }
-
-        private void OnEnable()
-        {
-            if (scoreManager != null)
-            {
-                scoreManager.ParkingScored += OnParkingScored;
-            }
-        }
-
-        private void OnDisable()
-        {
-            if (scoreManager != null)
-            {
-                scoreManager.ParkingScored -= OnParkingScored;
-            }
-        }
-
-        private void Start()
-        {
-            livesRemaining = startingLives;
-            ResetLevelCars();
-            RefreshLabel($"Lives: {livesRemaining} — park behind the lead car!");
-        }
-
-        private void Update()
-        {
-            if (crashShowing)
-            {
-                return;
-            }
-
-            if (failCooldown > 0f)
-            {
-                failCooldown -= Time.deltaTime;
-            }
-
-            if (winResetTimer > 0f)
-            {
-                winResetTimer -= Time.deltaTime;
-                if (winResetTimer <= 0f)
-                {
-                    ResetLevelCars();
-                    RefreshLabel($"Lives: {livesRemaining} — parked! Try again.");
-                }
-            }
+            car = target;
         }
 
         public void RegisterFail(string hazardLabel)
         {
-            if (crashShowing || failCooldown > 0f || car == null || crashOverlay == null)
-            {
-                return;
-            }
-
-            failCooldown = 0.6f;
-            failCount++;
-            livesRemaining = Mathf.Max(0, livesRemaining - 1);
-            crashShowing = true;
-            SetDrivingEnabled(false);
-
-            Debug.Log($"[Parking] Crash #{failCount}: {hazardLabel}. Lives left: {livesRemaining}");
-
-            if (livesRemaining <= 0)
-            {
-                crashOverlay.ShowGameOver(OnCrashOverlayDismissed);
-            }
-            else
-            {
-                crashOverlay.Show(livesRemaining, OnCrashOverlayDismissed);
-            }
+            GameplayBus.Ensure().RaiseHazard(hazardLabel);
         }
 
-        private void OnCrashOverlayDismissed()
+        public void NotifyParkFinished(int score, int parksCompleted, float accuracy01)
         {
-            crashShowing = false;
-
-            if (livesRemaining <= 0)
+            var lives = FindFirstObjectByType<Lives>();
+            var result = new ParkResult
             {
-                SceneManager.LoadScene(vehicleSelectSceneName);
-                return;
-            }
-
-            ResetLevelCars();
-            SetDrivingEnabled(true);
-            RefreshLabel($"Lives: {livesRemaining} — park behind the lead car!");
+                Score = score,
+                ParksCompleted = parksCompleted,
+                Accuracy = accuracy01,
+                LivesRemaining = lives != null ? lives.Current : 0,
+                Grade = Points.GradeFromAccuracy(accuracy01),
+            };
+            GameplayBus.Ensure().RaiseParkConfirmed(result);
         }
 
-        private void OnParkingScored(int score, int parksCompleted)
-        {
-            winResetTimer = winResetDelaySeconds;
-            RefreshLabel($"Parked! Score {score} — #{parksCompleted}. Lives: {livesRemaining}");
-        }
+        public void ContinueAfterCrash() { }
 
-        private void ResetLevelCars()
-        {
-            if (levelSetup != null)
-            {
-                levelSetup.ResetCarsToSpawn();
-                return;
-            }
-
-            car?.ResetTo(spawnPosition, spawnAngle);
-        }
-
-        private void SetDrivingEnabled(bool enabled)
-        {
-            if (inputAggregator != null)
-            {
-                inputAggregator.enabled = enabled;
-            }
-        }
-
-        private void RefreshLabel(string message)
-        {
-            if (scoreLabel != null)
-            {
-                scoreLabel.text = message;
-            }
-        }
+        public void AdvanceToNextRound() { }
     }
 }

@@ -1,143 +1,129 @@
 using System;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 namespace ExpertParkmaster.UI
 {
     /// <summary>
-    /// Full-screen crash banner: "CRASH, -1 Life" — tap or 5s to continue.
+    /// Fail / game-over facade over <see cref="ResultMessageBanner"/>.
+    /// Scene-baked copies may have a root Image — BuildUi disables it and uses banner dimmer child.
     /// </summary>
-    public class CrashLifeOverlay : MonoBehaviour, IPointerClickHandler
+    public class CrashLifeOverlay : MonoBehaviour
     {
-        [SerializeField] private float autoDismissSeconds = 5f;
+        [SerializeField] private float autoDismissSeconds = 3.5f;
 
-        private Text headlineText;
-        private Text detailText;
-        private CanvasGroup canvasGroup;
-        private float dismissTimer;
-        private Action onDismissed;
-        private bool showing;
+        private ResultMessageBanner banner;
 
-        public bool IsShowing => showing;
+        public bool IsShowing => banner != null && banner.IsShowing;
 
         public void BuildUi(Transform parent)
         {
-            transform.SetParent(parent, false);
-            var rect = gameObject.AddComponent<RectTransform>();
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
+            // Scene CrashLifeOverlay often has a root Image (a=0.72). Kill it so inactive→active
+            // without a built banner never darkens the whole screen.
+            UnityEngine.UI.Image rootImage = GetComponent<UnityEngine.UI.Image>();
+            if (rootImage != null)
+            {
+                rootImage.enabled = false;
+                rootImage.raycastTarget = false;
+                Color c = rootImage.color;
+                c.a = 0f;
+                rootImage.color = c;
+            }
 
-            var backdrop = gameObject.AddComponent<Image>();
-            backdrop.color = new Color(0f, 0f, 0f, 0.72f);
-            backdrop.raycastTarget = true;
+            Canvas host = ResultOverlayService.GetOrCreateHostCanvas();
+            Transform useParent = host != null ? host.transform : parent;
+            if (useParent != null && transform.parent != useParent)
+            {
+                // Keep scene wiring if already under Canvas with RectTransform.
+                if (GetComponent<RectTransform>() != null && transform.parent != null
+                    && transform.parent.GetComponentInParent<Canvas>() != null)
+                {
+                    // stay put
+                }
+                else if (GetComponent<RectTransform>() != null)
+                {
+                    transform.SetParent(useParent, false);
+                }
+            }
 
-            canvasGroup = gameObject.AddComponent<CanvasGroup>();
-
-            var card = new GameObject("Card");
-            card.transform.SetParent(transform, false);
-            var cardRect = card.AddComponent<RectTransform>();
-            cardRect.anchorMin = new Vector2(0.5f, 0.5f);
-            cardRect.anchorMax = new Vector2(0.5f, 0.5f);
-            cardRect.sizeDelta = new Vector2(720f, 280f);
-            card.AddComponent<Image>().color = new Color(0.12f, 0.1f, 0.14f, 0.95f);
-
-            var headlineGo = new GameObject("Headline");
-            headlineGo.transform.SetParent(card.transform, false);
-            var headlineRect = headlineGo.AddComponent<RectTransform>();
-            headlineRect.anchorMin = new Vector2(0.5f, 0.62f);
-            headlineRect.anchorMax = new Vector2(0.5f, 0.62f);
-            headlineRect.sizeDelta = new Vector2(680f, 90f);
-            headlineText = headlineGo.AddComponent<Text>();
-            headlineText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            headlineText.alignment = TextAnchor.MiddleCenter;
-            headlineText.fontSize = 48;
-            headlineText.color = new Color(1f, 0.35f, 0.3f);
-            headlineText.raycastTarget = false;
-
-            var detailGo = new GameObject("Detail");
-            detailGo.transform.SetParent(card.transform, false);
-            var detailRect = detailGo.AddComponent<RectTransform>();
-            detailRect.anchorMin = new Vector2(0.5f, 0.32f);
-            detailRect.anchorMax = new Vector2(0.5f, 0.32f);
-            detailRect.sizeDelta = new Vector2(680f, 60f);
-            detailText = detailGo.AddComponent<Text>();
-            detailText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            detailText.alignment = TextAnchor.MiddleCenter;
-            detailText.fontSize = 26;
-            detailText.color = Color.white;
-            detailText.raycastTarget = false;
-
+            banner = GetComponent<ResultMessageBanner>() ?? gameObject.AddComponent<ResultMessageBanner>();
+            banner.Build(transform);
             gameObject.SetActive(false);
         }
 
-        public void Show(int livesRemaining, Action dismissCallback)
+        public void Show(string hazardLabel, int livesRemaining, Action dismissCallback)
         {
-            onDismissed = dismissCallback;
-            dismissTimer = autoDismissSeconds;
-            showing = true;
-
-            if (headlineText != null)
-            {
-                headlineText.text = "CRASH, -1 Life";
-            }
-
-            if (detailText != null)
-            {
-                detailText.text = $"{livesRemaining} lives left — tap to retry";
-            }
-
-            gameObject.SetActive(true);
+            Show(hazardLabel, livesRemaining, coachLine: null, dismissCallback);
         }
 
-        public void ShowGameOver(Action dismissCallback)
+        public void Show(string hazardLabel, int livesRemaining, string coachLine, Action dismissCallback)
         {
-            onDismissed = dismissCallback;
-            dismissTimer = autoDismissSeconds;
-            showing = true;
-
-            if (headlineText != null)
-            {
-                headlineText.text = "GAME OVER";
-            }
-
-            if (detailText != null)
-            {
-                detailText.text = "No lives left — tap to pick another car";
-            }
-
-            gameObject.SetActive(true);
+            EnsureBanner();
+            bool isCurb = IsCurbHazard(hazardLabel);
+            string head = isCurb ? "CURB" : "CRASH!";
+            string coach = string.IsNullOrEmpty(coachLine) ? string.Empty : $"\n{coachLine}";
+            string detail =
+                $"-1 Life   {livesRemaining} left{coach}\nTap / Enter or wait — same level";
+            banner.Show(
+                ResultMessageBanner.Style.Fail,
+                head,
+                detail,
+                scoreLine: null,
+                dismissCallback,
+                autoDismissSeconds);
         }
 
-        private void Update()
+        public void ShowGameOver(string hazardLabel, Action dismissCallback)
         {
-            if (!showing)
+            ShowGameOver(hazardLabel, coachLine: null, dismissCallback);
+        }
+
+        public void ShowGameOver(string hazardLabel, string coachLine, Action dismissCallback)
+        {
+            EnsureBanner();
+            string cause = IsCurbHazard(hazardLabel) ? "CURB" : "CRASH!";
+            string coach = string.IsNullOrEmpty(coachLine) ? string.Empty : $"\n{coachLine}";
+            banner.Show(
+                ResultMessageBanner.Style.GameOver,
+                "GAME OVER",
+                $"{cause} took the last life{coach}\nTap / Enter or wait — car select",
+                scoreLine: null,
+                dismissCallback,
+                autoDismissSeconds);
+        }
+
+        public void ForceHide()
+        {
+            if (banner != null)
+            {
+                banner.DismissSilent();
+            }
+
+            if (gameObject.activeSelf)
+            {
+                gameObject.SetActive(false);
+            }
+        }
+
+        private void EnsureBanner()
+        {
+            if (banner != null && banner.IsBuilt)
             {
                 return;
             }
 
-            dismissTimer -= Time.unscaledDeltaTime;
-            if (dismissTimer <= 0f)
-            {
-                Dismiss();
-            }
+            Canvas canvas = FindFirstObjectByType<Canvas>();
+            BuildUi(canvas != null ? canvas.transform : transform.parent);
         }
 
-        public void OnPointerClick(PointerEventData eventData) => Dismiss();
-
-        private void Dismiss()
+        private static bool IsCurbHazard(string hazardLabel)
         {
-            if (!showing)
+            if (string.IsNullOrEmpty(hazardLabel))
             {
-                return;
+                return false;
             }
 
-            showing = false;
-            gameObject.SetActive(false);
-            onDismissed?.Invoke();
-            onDismissed = null;
+            string lower = hazardLabel.ToLowerInvariant();
+            return lower.Contains("curb") || lower.Contains("wall") || lower.Contains("boundary");
         }
     }
 }

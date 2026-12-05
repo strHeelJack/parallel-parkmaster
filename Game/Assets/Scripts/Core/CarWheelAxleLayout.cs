@@ -76,15 +76,20 @@ namespace ExpertParkmaster.Core
             }
 
             CarFrameLayout layout = definition.Layout;
-            CarPixelArchetypeProfile profile = CarPixelArchetypeProfile.Get(archetype);
             float bodyLengthWorld = definition.BodyHeightPx / definition.PixelsPerUnit;
+            float bodyWidthWorld = definition.WorldWidth;
             float centerFraction = 0.5f;
 
             float rearAxleY = (layout.RearAxleFraction - centerFraction) * bodyLengthWorld;
             float frontAxleY = (layout.FrontAxleFraction - centerFraction) * bodyLengthWorld;
-            float trackWidth = definition.WorldWidth * (1f - 1f / (GoldenRatio * GoldenRatio));
+            // Track inset so treads sit in the fenders, not under the cabin.
+            float trackWidth = bodyWidthWorld * (1f - 1f / (GoldenRatio * GoldenRatio));
             float halfTrack = trackWidth * 0.5f;
-            float tireDiameterWorld = Mathf.Max(0.12f, (profile.DefaultWidthPx / 8f) / definition.PixelsPerUnit);
+            // Top-down tread size from body width (consistent across cars).
+            float tireDiameterWorld = Mathf.Clamp(
+                bodyWidthWorld * GameScale.TireDiameterVsBodyWidth,
+                0.14f,
+                0.36f);
 
             var rearAxle = new Vector2(0f, rearAxleY);
             var frontAxle = new Vector2(0f, frontAxleY);

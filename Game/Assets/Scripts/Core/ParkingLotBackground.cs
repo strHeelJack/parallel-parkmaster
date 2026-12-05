@@ -9,7 +9,8 @@ namespace ExpertParkmaster.Core
     {
         [SerializeField] private ParkingBackgroundKind backgroundKind = ParkingBackgroundKind.AsphaltLot;
         [SerializeField] private bool applyGlobalEnvironment = true;
-        [SerializeField] private bool spawnHazards = true;
+        // Main play uses ParkingCurb (WorldShape2D). Background paint must not spawn hazards.
+        [SerializeField] private bool spawnHazards = false;
 
         private void Awake()
         {

@@ -56,7 +56,14 @@ namespace ExpertParkmaster.EditorTools
                 new Vector3(0f, 2f, -10f));
             cam.gameObject.AddComponent<ParkingCameraController>();
 
-            ParkingBackgroundSpawner.SetupScene(ParkingBackgroundKind.AsphaltLot, Vector3.zero, cam, environment.transform);
+            // spawnHazards: false — lot paint only. Real curb is ParkingCurb (WorldShape2D).
+            // Scaled Floor + size(1,1) hazards were false "curb" hits on the centerline.
+            ParkingBackgroundSpawner.SetupScene(
+                ParkingBackgroundKind.AsphaltLot,
+                Vector3.zero,
+                cam,
+                environment.transform,
+                spawnHazards: false);
 
             VehicleCatalogData catalog = AssetDatabase.LoadAssetAtPath<VehicleCatalogData>("Assets/Resources/VehicleCatalog.asset");
             var levelSetup = systems.AddComponent<MainGameLevelSetup>();
@@ -104,6 +111,8 @@ namespace ExpertParkmaster.EditorTools
             systemsRoot.AddComponent<SteeringGestureInput>();
             systemsRoot.AddComponent<DesktopLuxuryInput>();
             systemsRoot.AddComponent<DiscreteSteeringInput>();
+            systemsRoot.AddComponent<TransmissionController>();
+            systemsRoot.AddComponent<PlayControlsBootstrap>();
             systemsRoot.AddComponent<PlayModeInputHud>();
             systemsRoot.AddComponent<MusicCrossfader>();
 
@@ -135,23 +144,101 @@ namespace ExpertParkmaster.EditorTools
             var aggregator = systemsRoot.GetComponent<CarInputAggregator>();
             var training = systemsRoot.GetComponent<TrainingModeManager>();
 
-            CreatePedal(canvas.transform, "GasButton", new Vector2(0.14f, 0.1f), new Color(0.2f, 0.75f, 0.35f), PedalTouchInput.PedalZone.Forward, aggregator, "GAS");
-            CreatePedal(canvas.transform, "ReverseButton", new Vector2(0.14f, 0.22f), new Color(0.25f, 0.45f, 0.85f), PedalTouchInput.PedalZone.Reverse, aggregator, "REV");
-            CreatePedal(canvas.transform, "BrakeButton", new Vector2(0.14f, 0.34f), new Color(0.85f, 0.2f, 0.18f), PedalTouchInput.PedalZone.Brake, aggregator, "BRAKE");
-            CreateLabel(canvas.transform, "ScoreLabel", new Vector2(0.5f, 0.82f), new Vector2(920f, 120f), 22,
-                $"Lives: {SceneFlow.StartingLives} — park behind the lead car.");
+            CreatePedal(canvas.transform, "GasButton", new Vector2(0.14f, 0.12f), new Color(0.2f, 0.75f, 0.35f), PedalTouchInput.PedalZone.Forward, aggregator, "GAS\n(hold)");
+            CreatePedal(canvas.transform, "BrakeButton", new Vector2(0.14f, 0.28f), new Color(0.85f, 0.2f, 0.18f), PedalTouchInput.PedalZone.Brake, aggregator, "BRAKE\n(hold)");
+            CreateCornerScoreLabel(canvas.transform);
+            CreateParkPromptLabel(canvas.transform);
+            CreateParkButton(canvas.transform);
+            GearSelectorView.EnsureOnCanvas(canvas)?.Bind(systemsRoot.GetComponent<TransmissionController>());
 
             var overlayGo = new GameObject("CrashLifeOverlay");
             var overlay = overlayGo.AddComponent<CrashLifeOverlay>();
             overlay.BuildUi(canvas.transform);
+
+            var successGo = new GameObject("ParkSuccessOverlay");
+            var success = successGo.AddComponent<ParkSuccessOverlay>();
+            success.BuildUi(canvas.transform);
 
             systemsRoot.GetComponent<SteeringGestureInput>()?.Configure(aggregator, training);
             systemsRoot.GetComponent<DesktopLuxuryInput>()?.Configure(aggregator, training);
             systemsRoot.GetComponent<DiscreteSteeringInput>()?.Configure(aggregator, training);
             systemsRoot.GetComponent<MusicCrossfader>()?.Configure(training);
 
-            Text banner = CreateLabel(canvas.transform, "InstructorBanner", new Vector2(0.5f, 0.74f), new Vector2(920f, 64f), 20, string.Empty).GetComponent<Text>();
+            Text banner = CreateLabel(canvas.transform, "InstructorBanner", new Vector2(0.5f, 0.68f), new Vector2(920f, 64f), 20, string.Empty).GetComponent<Text>();
             systemsRoot.GetComponent<VikingInstructorUI>()?.Configure(banner, training);
+        }
+
+        private static void CreateCornerScoreLabel(Transform parent)
+        {
+            var go = new GameObject("ScoreLabel");
+            go.transform.SetParent(parent, false);
+            var rect = go.AddComponent<RectTransform>();
+            // Top-right corner — persistent score readout.
+            rect.anchorMin = new Vector2(1f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-28f, -24f);
+            rect.sizeDelta = new Vector2(340f, 110f);
+
+            var text = go.AddComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.alignment = TextAnchor.UpperRight;
+            text.fontSize = 28;
+            text.fontStyle = FontStyle.Bold;
+            text.color = new Color(1f, 0.92f, 0.35f, 1f);
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            text.text = $"SCORE\n0\nLives {SceneFlow.StartingLives}";
+        }
+
+        private static void CreateParkPromptLabel(Transform parent)
+        {
+            var go = new GameObject("ParkPromptLabel");
+            go.transform.SetParent(parent, false);
+            var rect = go.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.18f);
+            rect.anchorMax = new Vector2(0.5f, 0.18f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(640f, 64f);
+            var text = go.AddComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.alignment = TextAnchor.MiddleCenter;
+            text.fontSize = 36;
+            text.fontStyle = FontStyle.Bold;
+            text.color = new Color(0.45f, 1f, 0.55f, 1f);
+            text.raycastTarget = false;
+            text.text = "P / PARK when ready";
+            text.enabled = false;
+        }
+
+        private static void CreateParkButton(Transform parent)
+        {
+            var go = new GameObject("ParkButton");
+            go.transform.SetParent(parent, false);
+            var rect = go.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.86f, 0.1f);
+            rect.anchorMax = new Vector2(0.86f, 0.1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(200f, 200f);
+            go.AddComponent<Image>().color = new Color(0.2f, 0.7f, 0.35f, 0.92f);
+            go.AddComponent<ParkConfirmButton>();
+
+            var textGo = new GameObject("Label");
+            textGo.transform.SetParent(go.transform, false);
+            var textRect = textGo.AddComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+            var text = textGo.AddComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.alignment = TextAnchor.MiddleCenter;
+            text.color = Color.white;
+            text.fontSize = 36;
+            text.fontStyle = FontStyle.Bold;
+            text.text = "PARK";
+            text.raycastTarget = false;
         }
 
         private static void CreatePedal(

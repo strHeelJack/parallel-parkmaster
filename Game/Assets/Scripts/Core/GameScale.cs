@@ -19,6 +19,16 @@ namespace ExpertParkmaster.Core
         public const float CompactWidthM = 1.78f;
         /// <summary>Typical compact wheelbase ~2.6–2.7 m.</summary>
         public const float CompactWheelbaseM = 2.65f;
+        /// <summary>
+        /// Top-down tire tread size vs body width (Spy Hunter style rounded rects).
+        /// Notes: ~1/5–1/4 of car width; we use 0.22 (≈1/4.5).
+        /// </summary>
+        /// <summary>Trial: ~2× prior tread bulk for top-down readability.</summary>
+        public const float TireDiameterVsBodyWidth = 0.56f;
+        /// <summary>Along-body length of top-down tread as multiple of tire diameter.</summary>
+        public const float TireTreadLengthFactor = 1.35f;
+        /// <summary>Across-track width of top-down tread as multiple of tire diameter.</summary>
+        public const float TireTreadWidthFactor = 0.55f;
         /// <summary>Average full-lock outer / inner road-wheel degrees.</summary>
         public const float FullLockOuterDeg = 34f;
         public const float FullLockInnerDeg = 40f;
@@ -33,12 +43,26 @@ namespace ExpertParkmaster.Core
         /// <summary>Curb face offset outside the parked-car envelope.</summary>
         public const float CurbClearanceM = 0.25f;
         /// <summary>Curb strip thickness (visual + scale reference).</summary>
-        public const float CurbThicknessM = 0.18f;
-        public const float CurbLengthM = 22f;
+        public const float CurbThicknessM = 0.32f;
+        /// <summary>Catalog max length; gameplay curb uses a shorter strip beside the lead.</summary>
+        public const float CurbLengthM = 12f;
 
         // --- Camera (portrait Game view) ---
-        /// <summary>Orthographic half-height in meters — ~25 m tall view at 12.5.</summary>
+        /// <summary>Orthographic half-height in meters — baseline for compact leads (~25 m tall).</summary>
         public const float MainGameOrthoSize = 12.5f;
+        /// <summary>Never zoom in tighter than this when auto-framing (keeps compact stages readable).</summary>
+        public const float MinOrthoSize = 10f;
+        /// <summary>Cap zoom-out for limo/semi so the stage doesn't become a postage stamp.</summary>
+        public const float MaxOrthoSize = 26f;
+        /// <summary>Padding around lead + player + bay so playable stays on-screen.</summary>
+        public const float PlayableFrameMarginM = 1.6f;
+        /// <summary>
+        /// Extra world meters reserved at the bottom of the view for GAS/REV/BRAKE + PARK chrome.
+        /// Keeps the green bay above the UI strip.
+        /// </summary>
+        public const float BottomUiPadM = 2.8f;
+        /// <summary>Portrait design aspect (width/height) — 9:16 phone.</summary>
+        public const float PortraitAspect = 9f / 16f;
 
         // --- Pixel art (keep art pipeline; sizes chosen so world ≈ meters at PPU) ---
         public const float PixelsPerUnit = CompassSquareSprites.PixelsPerUnit;

@@ -57,12 +57,12 @@ namespace ExpertParkmaster.Core.Vehicles
             return kind != null ? kind.CreateDefinition() : null;
         }
 
-        public static VehicleKindData PickRandomParked(string playerVehicleId)
+        public static VehicleKindData PickRandomParked(string playerVehicleId, string excludeLeadId = null)
         {
             VehicleCatalogData data = Data;
             if (data != null)
             {
-                VehicleKindData picked = data.PickRandomParked(playerVehicleId);
+                VehicleKindData picked = data.PickRandomParked(playerVehicleId, excludeLeadId);
                 if (picked != null)
                 {
                     return picked;

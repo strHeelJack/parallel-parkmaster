@@ -4,14 +4,14 @@ using UnityEngine;
 namespace ExpertParkmaster.Input
 {
     /// <summary>
-    /// Five road-wheel lock positions. Double-tap only advances one notch.
+    /// Five road-wheel lock positions. One press advances one notch.
+    /// Holding the key does not keep stepping.
     ///
     ///   FULL LEFT  HALF LEFT  STRAIGHT  HALF RIGHT  FULL RIGHT
     ///       0          1          2          3           4
     ///
-    /// From straight (2):  A,A → half left (1) → A,A → full left (0)
-    ///                     D,D → half right (3) → D,D → full right (4)
-    /// Timing: 1 second per notch (straight→full = 2s).
+    /// A or Left Arrow steps toward full left. D or Right Arrow steps toward full right.
+    /// The wheel takes about 1 second to finish each notch.
     /// </summary>
     public class DiscreteSteeringInput : MonoBehaviour
     {
@@ -23,8 +23,7 @@ namespace ExpertParkmaster.Input
         [SerializeField] private CarController playerCar;
 
         [Header("Timing")]
-        [SerializeField] private float secondsPerNotch = 1f;
-        [SerializeField] private float doubleTapWindow = 0.4f;
+        [SerializeField] private float secondsPerNotch = 0.35f;
         [SerializeField] private float stepCooldown = 0.15f;
 
         [Header("Keys")]
@@ -39,10 +38,6 @@ namespace ExpertParkmaster.Input
 
         private int targetNotch = CenterNotch;
         private float currentSteer;
-        private float leftTapTime = -999f;
-        private float rightTapTime = -999f;
-        private bool leftPrimed;
-        private bool rightPrimed;
         private float cooldownUntil;
 
         public int TargetNotch => targetNotch;
@@ -87,8 +82,6 @@ namespace ExpertParkmaster.Input
         {
             targetNotch = CenterNotch;
             currentSteer = 0f;
-            leftPrimed = false;
-            rightPrimed = false;
             ApplySteerToCar(0f);
         }
 
@@ -99,7 +92,7 @@ namespace ExpertParkmaster.Input
             targetNotch = Mathf.Max(0, targetNotch - 1);
             if (targetNotch != prev)
             {
-                Debug.Log($"[Steer] dbl-tap LEFT (A): {NotchName(prev)} → {NotchName(targetNotch)} steer={NotchToSteer(targetNotch):+0.0;-0.0}");
+                Debug.Log($"[Steer] LEFT: {NotchName(prev)} → {NotchName(targetNotch)} steer={NotchToSteer(targetNotch):+0.0;-0.0}");
             }
         }
 
@@ -110,7 +103,7 @@ namespace ExpertParkmaster.Input
             targetNotch = Mathf.Min(NotchCount - 1, targetNotch + 1);
             if (targetNotch != prev)
             {
-                Debug.Log($"[Steer] dbl-tap RIGHT (D): {NotchName(prev)} → {NotchName(targetNotch)} steer={NotchToSteer(targetNotch):+0.0;-0.0}");
+                Debug.Log($"[Steer] RIGHT: {NotchName(prev)} → {NotchName(targetNotch)} steer={NotchToSteer(targetNotch):+0.0;-0.0}");
             }
         }
 
@@ -128,7 +121,7 @@ namespace ExpertParkmaster.Input
             }
             else if (Time.unscaledTime >= cooldownUntil)
             {
-                PollDoubleTaps();
+                PollSteerKeys();
             }
 
             float target = NotchToSteer(targetNotch);
@@ -165,13 +158,21 @@ namespace ExpertParkmaster.Input
             playerCar.SetDiscreteWheelSteer(steer, fullOuterLockDegrees, fullInnerLockDegrees);
 
             CarWheelState ws = playerCar.WheelState;
-            CarWheelVisualizer visualizer = playerCar.GetComponent<CarWheelVisualizer>();
-            if (visualizer == null)
+            CarWheelSet wheelSet = playerCar.GetComponent<CarWheelSet>();
+            if (wheelSet != null)
             {
-                visualizer = playerCar.gameObject.AddComponent<CarWheelVisualizer>();
+                wheelSet.ForceApplyFrontAngles(ws.FrontLeftDegrees, ws.FrontRightDegrees);
             }
+            else
+            {
+                CarWheelVisualizer visualizer = playerCar.GetComponent<CarWheelVisualizer>();
+                if (visualizer == null)
+                {
+                    visualizer = playerCar.gameObject.AddComponent<CarWheelVisualizer>();
+                }
 
-            visualizer.ForceApplyFrontAngles(ws.FrontLeftDegrees, ws.FrontRightDegrees);
+                visualizer.ForceApplyFrontAngles(ws.FrontLeftDegrees, ws.FrontRightDegrees);
+            }
         }
 
         private void ResolveRefs()
@@ -186,60 +187,37 @@ namespace ExpertParkmaster.Input
                 trainingMode = FindAnyObjectByType<Training.TrainingModeManager>();
             }
 
-            if (playerCar == null)
+            // Always the car the gas pedal moves. A cached controller from
+            // before the stage spawn stays straight while this one drives.
+            if (inputAggregator != null && inputAggregator.Car != null)
             {
-                if (inputAggregator != null && inputAggregator.Car != null)
-                {
-                    playerCar = inputAggregator.Car;
-                }
-                else
-                {
-                    playerCar = FindAnyObjectByType<CarController>();
-                }
+                playerCar = inputAggregator.Car;
+            }
+            else if (playerCar == null)
+            {
+                playerCar = FindAnyObjectByType<CarController>();
             }
         }
 
-        private void PollDoubleTaps()
+        private void PollSteerKeys()
         {
-            if (WasPressed(leftKey) || WasPressed(leftAltKey))
+            bool left = WasPressed(leftKey) || WasPressed(leftAltKey);
+            bool right = WasPressed(rightKey) || WasPressed(rightAltKey);
+            if (!left && !right)
             {
-                HandleDoubleTap(ref leftPrimed, ref leftTapTime, StepLeft);
-            }
-
-            if (WasPressed(rightKey) || WasPressed(rightAltKey))
-            {
-                HandleDoubleTap(ref rightPrimed, ref rightTapTime, StepRight);
-            }
-
-            ExpirePrime(ref leftPrimed, leftTapTime);
-            ExpirePrime(ref rightPrimed, rightTapTime);
-        }
-
-        private void HandleDoubleTap(ref bool primed, ref float tapTime, System.Action onDouble)
-        {
-            float now = Time.unscaledTime;
-            if (primed && now - tapTime <= doubleTapWindow)
-            {
-                onDouble();
-                primed = false;
-                tapTime = -999f;
-                cooldownUntil = now + stepCooldown;
-                // Cancel opposite prime so A,A isn't broken by a stray D.
-                leftPrimed = false;
-                rightPrimed = false;
                 return;
             }
 
-            primed = true;
-            tapTime = now;
-        }
-
-        private void ExpirePrime(ref bool primed, float tapTime)
-        {
-            if (primed && Time.unscaledTime - tapTime > doubleTapWindow)
+            if (left && !right)
             {
-                primed = false;
+                StepLeft();
             }
+            else if (right && !left)
+            {
+                StepRight();
+            }
+
+            cooldownUntil = Time.unscaledTime + stepCooldown;
         }
 
         private static bool WasPressed(KeyCode key)
