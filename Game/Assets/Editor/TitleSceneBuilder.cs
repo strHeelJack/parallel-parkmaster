@@ -66,7 +66,7 @@ namespace ExpertParkmaster.EditorTools
             image.color = new Color(0.2f, 0.2f, 0.25f, 0.9f);
 
             var caption = CreateLabel(root.transform, "LogoCaption", new Vector2(0.5f, 0.5f),
-                new Vector2(680f, 80f), 36, "Expert Parkmaster");
+                new Vector2(680f, 80f), 36, "Copyright 2026 G. F. Edward");
 
             var sequence = root.AddComponent<StartupLogoSequence>();
             SetField(sequence, "logoImage", image);

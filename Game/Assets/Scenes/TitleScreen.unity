@@ -339,10 +339,10 @@ MonoBehaviour:
   holdSeconds: 1.1
   fadeSeconds: 0.35
   companyNames:
-  - Expert Parkmaster
-  - ParallelParkmaster's ParkMania
-  - Forge Flugelmeister Driving School
-  - Powered by Unity 6
+  - Copyright 2026 G. F. Edward
+  - A CleanCutDocs.com App
+  - Powered by Unity
+  - Parallel Parkmaster
   logoColors:
   - {r: 0.36, g: 0.12, b: 0.52, a: 1}
   - {r: 0.85, g: 0.2, b: 0.18, a: 1}
@@ -1278,7 +1278,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Expert Parkmaster
+  m_Text: Copyright 2026 G. F. Edward
 --- !u!222 &1418291479
 CanvasRenderer:
   m_ObjectHideFlags: 0

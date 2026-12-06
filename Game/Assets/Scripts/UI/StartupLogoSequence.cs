@@ -15,10 +15,10 @@ namespace ExpertParkmaster.UI
         [SerializeField] private float fadeSeconds = 0.35f;
         [SerializeField] private string[] companyNames =
         {
-            "Expert Parkmaster",
-            "ParallelParkmaster's ParkMania",
-            "Forge Flugelmeister Driving School",
-            "Powered by Unity 6",
+            "Copyright 2026 G. F. Edward",
+            "A CleanCutDocs.com App",
+            "Powered by Unity",
+            "Parallel Parkmaster",
         };
         [SerializeField] private Color[] logoColors =
         {
