@@ -33,6 +33,16 @@ namespace ExpertParkmaster.UI
             RefreshLabel();
         }
 
+        private void Start()
+        {
+            if (!playableSlot || SceneManager.GetActiveScene().name != SceneFlow.VehicleSelectScene)
+            {
+                return;
+            }
+
+            VehicleSelectCameraFit.ArrangeAndEnsure();
+        }
+
         private void Awake()
         {
             bodyRenderer = GetComponent<SpriteRenderer>();

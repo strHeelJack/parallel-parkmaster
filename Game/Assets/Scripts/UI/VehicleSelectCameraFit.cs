@@ -4,8 +4,7 @@ using UnityEngine;
 namespace ExpertParkmaster.UI
 {
     /// <summary>
-    /// Frames the four-car row and the dock car for the current screen.
-    /// A fixed camera shows only the middle cars on a tall phone.
+    /// Puts the four cars in two rows and frames that block for the phone.
     /// </summary>
     public class VehicleSelectCameraFit : MonoBehaviour
     {
@@ -13,9 +12,48 @@ namespace ExpertParkmaster.UI
         private int lastWidth;
         private int lastHeight;
 
+        public static void ArrangeAndEnsure()
+        {
+            ArrangePickers();
+            Camera main = Camera.main;
+            if (main != null && main.GetComponent<VehicleSelectCameraFit>() == null)
+            {
+                main.gameObject.AddComponent<VehicleSelectCameraFit>();
+            }
+        }
+
+        private static void ArrangePickers()
+        {
+            VehicleGalleryPicker[] pickers = Object.FindObjectsByType<VehicleGalleryPicker>(FindObjectsSortMode.None);
+            var playable = new System.Collections.Generic.List<VehicleGalleryPicker>();
+            for (int i = 0; i < pickers.Length; i++)
+            {
+                if (PlayerVehicleCatalog.IsPlayable(pickers[i].VehicleId))
+                {
+                    playable.Add(pickers[i]);
+                }
+            }
+
+            playable.Sort((a, b) =>
+                System.Array.IndexOf(PlayerVehicleCatalog.PlayableIds, a.VehicleId)
+                    .CompareTo(System.Array.IndexOf(PlayerVehicleCatalog.PlayableIds, b.VehicleId)));
+
+            for (int i = 0; i < playable.Count; i++)
+            {
+                playable[i].transform.position = VehicleSelectLayout.PlayableSlot(i);
+            }
+
+            VehicleSelectConfirmDock dock = Object.FindAnyObjectByType<VehicleSelectConfirmDock>();
+            if (dock != null)
+            {
+                dock.transform.position = VehicleSelectLayout.SelectedDockPosition;
+            }
+        }
+
         private void OnEnable()
         {
             cam = GetComponent<Camera>();
+            ArrangePickers();
             Fit();
         }
 
@@ -44,27 +82,40 @@ namespace ExpertParkmaster.UI
             lastWidth = Screen.width;
             lastHeight = Screen.height;
 
-            float maxHalfWidth = 0.9f;
-            float maxHalfLength = 2.2f;
-            string[] ids = PlayerVehicleCatalog.PlayableIds;
-            for (int i = 0; i < ids.Length; i++)
+            float minX = float.PositiveInfinity;
+            float maxX = float.NegativeInfinity;
+            float minY = float.PositiveInfinity;
+            float maxY = float.NegativeInfinity;
+            bool any = false;
+            VehicleGalleryPicker[] pickers = Object.FindObjectsByType<VehicleGalleryPicker>(FindObjectsSortMode.None);
+            for (int i = 0; i < pickers.Length; i++)
             {
-                CarDefinition def = PlayerVehicleCatalog.Get(ids[i]);
-                if (def == null)
+                if (!PlayerVehicleCatalog.IsPlayable(pickers[i].VehicleId))
                 {
                     continue;
                 }
 
-                maxHalfWidth = Mathf.Max(maxHalfWidth, def.WorldWidth * 0.5f);
-                maxHalfLength = Mathf.Max(maxHalfLength, def.WorldLength * 0.5f);
+                SpriteRenderer[] sprites = pickers[i].GetComponentsInChildren<SpriteRenderer>();
+                for (int s = 0; s < sprites.Length; s++)
+                {
+                    Bounds bounds = sprites[s].bounds;
+                    minX = Mathf.Min(minX, bounds.min.x);
+                    maxX = Mathf.Max(maxX, bounds.max.x);
+                    minY = Mathf.Min(minY, bounds.min.y);
+                    maxY = Mathf.Max(maxY, bounds.max.y);
+                    any = true;
+                }
             }
 
-            float rowHalf = (VehicleSelectLayout.PlayableCount - 1) * 0.5f * VehicleSelectLayout.SlotSpacing
-                + maxHalfWidth;
-            float yMax = maxHalfLength;
-            float yMin = VehicleSelectLayout.SelectedDockPosition.y - maxHalfLength;
-            float halfHeight = (yMax - yMin) * 0.5f;
-            float centerY = (yMax + yMin) * 0.5f;
+            if (!any)
+            {
+                return;
+            }
+
+            float rowHalf = (maxX - minX) * 0.5f;
+            float halfHeight = (maxY - minY) * 0.5f;
+            float centerY = (maxY + minY) * 0.5f;
+            float centerX = (maxX + minX) * 0.5f;
             float aspect = (float)Screen.width / Screen.height;
             const float pad = 1.18f;
             float sizeForHeight = halfHeight * pad;
@@ -72,7 +123,7 @@ namespace ExpertParkmaster.UI
             cam.orthographicSize = Mathf.Max(sizeForHeight, sizeForWidth);
 
             Vector3 position = cam.transform.position;
-            cam.transform.position = new Vector3(0f, centerY, position.z);
+            cam.transform.position = new Vector3(centerX, centerY, position.z);
         }
     }
 }

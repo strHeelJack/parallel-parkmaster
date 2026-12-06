@@ -169,8 +169,8 @@ namespace ExpertParkmaster.Input
 
         private static void EnsureSteerButtons(Transform parent)
         {
-            EnsureSteerButton(parent, "SteerLeftButton", new Vector2(0.62f, 0.17f), new Vector2(0.78f, 0.26f), -1, "LEFT");
-            EnsureSteerButton(parent, "SteerRightButton", new Vector2(0.80f, 0.17f), new Vector2(0.97f, 0.26f), 1, "RIGHT");
+            EnsureSteerButton(parent, "SteerLeftButton", new Vector2(0.62f, 0.11f), new Vector2(0.78f, 0.20f), -1, "LEFT");
+            EnsureSteerButton(parent, "SteerRightButton", new Vector2(0.80f, 0.11f), new Vector2(0.97f, 0.20f), 1, "RIGHT");
         }
 
         private static void EnsureSteerButton(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, int direction, string label)
