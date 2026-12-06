@@ -30,7 +30,9 @@ namespace ExpertParkmaster.Haptics
 
         private static IHapticService Create()
         {
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return new WebGlHapticService();
+#elif UNITY_ANDROID && !UNITY_EDITOR
             var android = new AndroidHapticService();
             if (android.BackendName == "android")
             {
@@ -40,7 +42,7 @@ namespace ExpertParkmaster.Haptics
             Debug.LogWarning("[Haptics] Android backend unavailable — using null.");
             return new NullHapticService();
 #else
-            // Editor / iOS stub / desktop: no buzz (phone is required to feel).
+            // Editor and desktop: no buzz. The phone browser and Android player vibrate.
             return new NullHapticService();
 #endif
         }

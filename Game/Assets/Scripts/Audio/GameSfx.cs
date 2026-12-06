@@ -17,9 +17,16 @@ namespace ExpertParkmaster.Audio
         [SerializeField] [Range(0f, 1f)] private float crashVolume = 0.9f;
 
         private AudioSource oneShot;
+        private AudioSource engine;
         private AudioClip settleClip;
         private AudioClip curbClip;
         private AudioClip crashClip;
+        private AudioClip engineClip;
+        private float engineThrottle;
+        private float enginePitch = 0.8f;
+        private float engineVolume;
+        private float engineDuckUntil;
+        private bool engineAudible;
 
         public static GameSfx Ensure()
         {
@@ -64,6 +71,49 @@ namespace ExpertParkmaster.Audio
             oneShot.loop = false;
             oneShot.spatialBlend = 0f;
             BuildClipsIfNeeded();
+            EnsureEngineSource();
+        }
+
+        private void Update()
+        {
+            if (engine == null)
+            {
+                return;
+            }
+
+            // Sweep up while the pedal is down, fall off when it lifts.
+            float targetPitch = Mathf.Lerp(0.82f, 1.85f, engineThrottle);
+            float targetVolume = engineThrottle < 0.04f
+                ? 0f
+                : Mathf.Lerp(0.22f, 0.58f, engineThrottle) * masterVolume;
+            if (Time.unscaledTime < engineDuckUntil)
+            {
+                targetVolume *= 0.2f;
+            }
+
+            enginePitch = Mathf.MoveTowards(enginePitch, targetPitch, Time.unscaledDeltaTime * 2.6f);
+            engineVolume = Mathf.MoveTowards(engineVolume, targetVolume, Time.unscaledDeltaTime * 2.4f);
+            engine.pitch = enginePitch;
+            engine.volume = engineVolume;
+
+            bool want = engineVolume > 0.01f;
+            if (want && !engineAudible)
+            {
+                engine.Play();
+                engineAudible = true;
+            }
+            else if (!want && engineAudible && engineThrottle < 0.04f && engineVolume <= 0.01f)
+            {
+                engine.Stop();
+                engineAudible = false;
+                enginePitch = 0.82f;
+            }
+        }
+
+        /// <summary>0 = silent. 1 = held gas or reverse pedal. Pitch rises into a rev.</summary>
+        public void SetThrottle(float throttle01)
+        {
+            engineThrottle = Mathf.Clamp01(Mathf.Abs(throttle01));
         }
 
         private void OnDestroy()
@@ -87,6 +137,7 @@ namespace ExpertParkmaster.Audio
         public void PlayCrash()
         {
             Play(crashClip, crashVolume, pitchJitter: 0.1f);
+            engineDuckUntil = Time.unscaledTime + 0.3f;
         }
 
         private void Play(AudioClip clip, float volume, float pitchJitter)
@@ -119,6 +170,27 @@ namespace ExpertParkmaster.Audio
                 // Longer harsh impact — lead car collision.
                 crashClip = Synth.AbrasiveHit("sfx_crash", 0.22f, 140f, grit: 0.95f);
             }
+
+            if (engineClip == null)
+            {
+                engineClip = Synth.EngineLoop("sfx_engine");
+            }
+        }
+
+        private void EnsureEngineSource()
+        {
+            if (engine != null)
+            {
+                return;
+            }
+
+            engine = gameObject.AddComponent<AudioSource>();
+            engine.playOnAwake = false;
+            engine.loop = true;
+            engine.spatialBlend = 0f;
+            engine.volume = 0f;
+            engine.pitch = 0.82f;
+            engine.clip = engineClip;
         }
 
         /// <summary>Tiny procedural synth (no asset files).</summary>
@@ -177,6 +249,34 @@ namespace ExpertParkmaster.Audio
                     float click = (rng.NextDouble() < 0.012) ? (float)rng.NextDouble() * attack * 0.8f : 0f;
 
                     data[i] = Mathf.Clamp((metal * 0.35f + noise) * env + click, -1f, 1f);
+                }
+
+                AudioClip clip = AudioClip.Create(name, n, 1, SampleRate, false);
+                clip.SetData(data, 0);
+                return clip;
+            }
+
+            /// <summary>
+            /// Seamless idle loop. Pitch on the source sweeps it up into a rev.
+            /// Frequencies are whole cycles in 0.5s so the loop point does not click.
+            /// </summary>
+            public static AudioClip EngineLoop(string name)
+            {
+                const float seconds = 0.5f;
+                int n = Mathf.RoundToInt(seconds * SampleRate);
+                float[] data = new float[n];
+                const float firingHz = 28f;
+
+                for (int i = 0; i < n; i++)
+                {
+                    float t = i / (float)SampleRate;
+                    float frac = (t * firingHz) - Mathf.Floor(t * firingHz);
+                    float pop = Mathf.Pow(1f - frac, 4f);
+                    float hum = Mathf.Sin(2f * Mathf.PI * 28f * t) * 0.46f
+                        + Mathf.Sin(2f * Mathf.PI * 56f * t) * 0.32f
+                        + Mathf.Sin(2f * Mathf.PI * 84f * t) * 0.12f
+                        + Mathf.Sin(2f * Mathf.PI * 112f * t) * 0.08f;
+                    data[i] = Mathf.Clamp(hum * (0.38f + 0.62f * pop), -1f, 1f) * 0.9f;
                 }
 
                 AudioClip clip = AudioClip.Create(name, n, 1, SampleRate, false);

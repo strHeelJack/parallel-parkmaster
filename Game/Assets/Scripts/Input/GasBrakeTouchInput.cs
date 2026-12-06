@@ -1,3 +1,5 @@
+using ExpertParkmaster.Audio;
+using ExpertParkmaster.Haptics;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -28,6 +30,16 @@ namespace ExpertParkmaster.Input
         public void OnPointerDown(PointerEventData eventData)
         {
             isHeld = true;
+            if (zone != PedalZone.Gas)
+            {
+                return;
+            }
+
+            GameSfx.Ensure().SetThrottle(1f);
+            if (HapticSettings.Enabled && HapticSettings.Mode == HapticMode.Full)
+            {
+                HapticService.Current.SetEngineRumble(0.55f * HapticSettings.Intensity);
+            }
         }
 
         public void OnPointerUp(PointerEventData eventData)

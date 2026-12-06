@@ -46,6 +46,7 @@ namespace ExpertParkmaster.Haptics
         private float peakSpeedSinceMove;
         private float settleCooldown;
         private bool hadMotion;
+        private bool engineRumbling;
         private Coroutine burstRoutine;
 
         public void BindCar(CarController player)
@@ -99,7 +100,13 @@ namespace ExpertParkmaster.Haptics
 
             if (car == null)
             {
-                HapticService.Current.StopEngine();
+                GameSfx.Ensure().SetThrottle(0f);
+                if (engineRumbling)
+                {
+                    engineRumbling = false;
+                    HapticService.Current.StopEngine();
+                }
+
                 return;
             }
 
@@ -107,6 +114,7 @@ namespace ExpertParkmaster.Haptics
             float signed = car.SignedLongSpeed;
             float throttle = Mathf.Abs(car.ThrottleInput);
             float brake = car.BrakeInput;
+            GameSfx.Ensure().SetThrottle(throttle);
 
             // Track motion for settle detection.
             if (speed > settleWasMovingSpeed)
@@ -142,15 +150,28 @@ namespace ExpertParkmaster.Haptics
                 return;
             }
 
-            // Continuous engine / rolling — Full only.
+            // Continuous engine / rolling — Full only. Sound above plays either way.
             if (HapticSettings.Mode == HapticMode.Full)
             {
                 float engine = ComputeEngineIntensity(speed, throttle, brake);
                 float scaled = engine * HapticSettings.Intensity;
-                HapticService.Current.SetEngineRumble(scaled);
+                if (scaled < 0.04f)
+                {
+                    if (engineRumbling)
+                    {
+                        engineRumbling = false;
+                        HapticService.Current.StopEngine();
+                    }
+                }
+                else
+                {
+                    engineRumbling = true;
+                    HapticService.Current.SetEngineRumble(scaled);
+                }
             }
-            else
+            else if (engineRumbling)
             {
+                engineRumbling = false;
                 HapticService.Current.StopEngine();
             }
         }
@@ -179,6 +200,7 @@ namespace ExpertParkmaster.Haptics
             hadMotion = false;
             peakSpeedSinceMove = 0f;
             settleCooldown = settleCooldownSeconds;
+            engineRumbling = false;
             HapticService.Current.StopEngine();
 
             // Soft single thump + soft SFX (natural stop).
@@ -193,6 +215,7 @@ namespace ExpertParkmaster.Haptics
 
         private void OnHazard(string label)
         {
+            engineRumbling = false;
             HapticService.Current.StopEngine();
             string key = (label ?? string.Empty).ToLowerInvariant();
             bool curb = key.Contains("curb") || key.Contains("wall") || key.Contains("boundary");

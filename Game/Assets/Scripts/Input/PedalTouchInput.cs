@@ -1,3 +1,5 @@
+using ExpertParkmaster.Audio;
+using ExpertParkmaster.Haptics;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -23,7 +25,22 @@ namespace ExpertParkmaster.Input
             zone = pedalZone;
         }
 
-        public void OnPointerDown(PointerEventData eventData) => isHeld = true;
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            isHeld = true;
+            if (zone == PedalZone.Brake)
+            {
+                return;
+            }
+
+            // Same browser tap that presses the pedal, so audio and vibration are allowed to start.
+            GameSfx.Ensure().SetThrottle(1f);
+            if (HapticSettings.Enabled && HapticSettings.Mode == HapticMode.Full)
+            {
+                HapticService.Current.SetEngineRumble(0.55f * HapticSettings.Intensity);
+            }
+        }
+
         public void OnPointerUp(PointerEventData eventData) => isHeld = false;
 
         private void OnDisable() => isHeld = false;
