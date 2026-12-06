@@ -13,6 +13,14 @@ Unity 6 parallel-parking trainer (portrait 2D). Lab repo for [revengie.com](http
 - [ ] Unity Hub → **Add** this project’s `Game/` folder (path changed 2026-09-04). Old Hub listing is stale.
 - [ ] Docs that used to live on Desktop: `DOCS-DESKTOP\` (cheat sheet, total plan, seed PDFs).
 
+## Play in the browser
+
+The phone build is in `docs/`. GitHub Pages serves it at:
+
+https://strheeljack.github.io/parallel-parkmaster/
+
+The same files also run from this PC at `http://192.168.1.116:8080` while that server is on. Same Wi-Fi.
+
 ## Quick start
 
 1. Unity Hub → **Add** → select `Game/`

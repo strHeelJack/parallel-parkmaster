@@ -7,8 +7,8 @@ namespace ExpertParkmaster.Input
 {
     /// <summary>
     /// Runtime HUD fix-up so existing MainGame scenes get:
-    /// GAS / REV / BRAKE holds, LEFT / RIGHT notch buttons,
-    /// and a vertical R/N/D/P gear selector upper-right.
+    /// BRAKE / REV / GAS in one row along the bottom,
+    /// LEFT / RIGHT just above that row, and R/N/D/P upper-right.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public class PlayControlsBootstrap : MonoBehaviour
@@ -35,43 +35,67 @@ namespace ExpertParkmaster.Input
         {
             EnsurePedal(
                 canvas.transform,
+                "BrakeButton",
+                new Vector2(0.03f, 0.02f),
+                new Vector2(0.33f, 0.09f),
+                new Color(0.85f, 0.2f, 0.18f, 0.92f),
+                PedalTouchInput.PedalZone.Brake,
+                aggregator,
+                "BRAKE");
+
+            EnsurePedal(
+                canvas.transform,
                 "ReverseButton",
-                new Vector2(0.14f, 0.22f),
+                new Vector2(0.35f, 0.02f),
+                new Vector2(0.65f, 0.09f),
                 new Color(0.25f, 0.45f, 0.85f, 0.92f),
                 PedalTouchInput.PedalZone.Reverse,
                 aggregator,
-                "REV\n(hold)");
+                "REV");
 
             EnsurePedal(
                 canvas.transform,
                 "GasButton",
-                new Vector2(0.14f, 0.12f),
+                new Vector2(0.67f, 0.02f),
+                new Vector2(0.97f, 0.09f),
                 new Color(0.2f, 0.75f, 0.35f, 0.92f),
                 PedalTouchInput.PedalZone.Forward,
                 aggregator,
-                "GAS\n(hold)");
+                "GAS");
 
-            EnsurePedal(
-                canvas.transform,
-                "BrakeButton",
-                new Vector2(0.14f, 0.28f),
-                new Color(0.85f, 0.2f, 0.18f, 0.92f),
-                PedalTouchInput.PedalZone.Brake,
-                aggregator,
-                "BRAKE\n(hold)");
-
-            // Park button stays (bottom-right) — also selects gear P when pressed.
+            // PARK sits above the brake so it does not cover the pedal row.
             Transform park = canvas.transform.Find("ParkButton");
-            if (park != null && park.GetComponent<ParkGearOnConfirm>() == null)
+            if (park != null)
             {
-                park.gameObject.AddComponent<ParkGearOnConfirm>();
+                RectTransform parkRect = park.GetComponent<RectTransform>();
+                if (parkRect != null)
+                {
+                    PlaceStrip(parkRect, 0.03f, 0.33f, 0.17f, 0.26f);
+                }
+
+                if (park.GetComponent<ParkGearOnConfirm>() == null)
+                {
+                    park.gameObject.AddComponent<ParkGearOnConfirm>();
+                }
             }
+        }
+
+        private static void PlaceStrip(RectTransform rect, float xMin, float xMax, float yMin, float yMax)
+        {
+            rect.anchorMin = new Vector2(xMin, yMin);
+            rect.anchorMax = new Vector2(xMax, yMax);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = Vector2.zero;
         }
 
         private static void EnsurePedal(
             Transform parent,
             string name,
-            Vector2 anchor,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
             Color color,
             PedalTouchInput.PedalZone zone,
             CarInputAggregator aggregator,
@@ -88,24 +112,14 @@ namespace ExpertParkmaster.Input
             {
                 go = new GameObject(name);
                 go.transform.SetParent(parent, false);
-                RectTransform rt = go.AddComponent<RectTransform>();
-                rt.anchorMin = anchor;
-                rt.anchorMax = anchor;
-                rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(200f, 180f);
+                go.AddComponent<RectTransform>();
                 go.AddComponent<Image>().color = color;
             }
 
             RectTransform rect = go.GetComponent<RectTransform>();
             if (rect != null)
             {
-                rect.anchorMin = anchor;
-                rect.anchorMax = anchor;
-                rect.anchoredPosition = Vector2.zero;
-                if (rect.sizeDelta.x < 100f)
-                {
-                    rect.sizeDelta = new Vector2(200f, 180f);
-                }
+                PlaceStrip(rect, anchorMin.x, anchorMax.x, anchorMin.y, anchorMax.y);
             }
 
             Image img = go.GetComponent<Image>() ?? go.AddComponent<Image>();
@@ -149,15 +163,17 @@ namespace ExpertParkmaster.Input
 
             text.text = label;
             text.font = UiOverlayFont.Resolve();
+            text.fontSize = 20;
+            text.fontStyle = FontStyle.Bold;
         }
 
         private static void EnsureSteerButtons(Transform parent)
         {
-            EnsureSteerButton(parent, "SteerLeftButton", new Vector2(0.78f, 0.11f), -1, "LEFT");
-            EnsureSteerButton(parent, "SteerRightButton", new Vector2(0.93f, 0.11f), 1, "RIGHT");
+            EnsureSteerButton(parent, "SteerLeftButton", new Vector2(0.62f, 0.17f), new Vector2(0.78f, 0.26f), -1, "LEFT");
+            EnsureSteerButton(parent, "SteerRightButton", new Vector2(0.80f, 0.17f), new Vector2(0.97f, 0.26f), 1, "RIGHT");
         }
 
-        private static void EnsureSteerButton(Transform parent, string name, Vector2 anchor, int direction, string label)
+        private static void EnsureSteerButton(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, int direction, string label)
         {
             Transform existing = parent.Find(name);
             GameObject go;
@@ -178,11 +194,7 @@ namespace ExpertParkmaster.Input
                 rect = go.AddComponent<RectTransform>();
             }
 
-            rect.anchorMin = anchor;
-            rect.anchorMax = anchor;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = new Vector2(84f, 44f);
+            PlaceStrip(rect, anchorMin.x, anchorMax.x, anchorMin.y, anchorMax.y);
 
             Image img = go.GetComponent<Image>() ?? go.AddComponent<Image>();
             img.color = new Color(0.15f, 0.18f, 0.24f, 0.92f);

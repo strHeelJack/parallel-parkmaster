@@ -78,6 +78,10 @@
 *.mask text
 *.brush text
 *.giparams text
+# Phone build under docs/ is served by GitHub Pages. Pages cannot read LFS pointers.
+docs/** -filter -diff -merge binary
 *.renderTexture text
 *.spriteatlas text
 *.spriteatlasv2 text
+# Phone build under docs/ is served by GitHub Pages. Pages cannot read LFS pointers.
+docs/** -filter -diff -merge binary

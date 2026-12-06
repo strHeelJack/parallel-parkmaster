@@ -67,8 +67,8 @@ namespace ExpertParkmaster.Input
                 return;
             }
 
-#if UNITY_EDITOR || UNITY_STANDALONE || UNITY_ANDROID
-            // Keyboard works in Editor + Windows player; Android ignores keys harmlessly.
+#if UNITY_EDITOR || UNITY_STANDALONE || UNITY_ANDROID || UNITY_WEBGL
+            // Keyboard works in the Editor, the desktop player, Android, and the browser.
             ApplyGearKeys();
             ApplyKeyboardPedals();
 #endif

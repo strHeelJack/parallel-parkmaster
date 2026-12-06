@@ -18,6 +18,12 @@ namespace ExpertParkmaster.UI
 
         private void Start()
         {
+            Camera cam = Camera.main;
+            if (cam != null && cam.GetComponent<VehicleSelectCameraFit>() == null)
+            {
+                cam.gameObject.AddComponent<VehicleSelectCameraFit>();
+            }
+
             if (FindFirstObjectByType<VehicleSelectConfirmDock>() != null)
             {
                 return;

@@ -10,7 +10,7 @@ EditorBuildSettings:
     guid: 103c459ca66eee24f8eee2fe884f98cc
   - enabled: 1
     path: Assets/Scenes/VehicleSelect.unity
-    guid: 00000000000000000000000000000000
+    guid: fa1eafef187c29b4688694cfb298e33c
   - enabled: 1
     path: Assets/Scenes/MainGame.unity
     guid: a9f170aa942ee3448b589aae708ccbba
