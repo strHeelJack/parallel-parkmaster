@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ExpertParkmaster.Game;
 using ExpertParkmaster.Training;
 using UnityEngine;
@@ -26,7 +27,9 @@ namespace ExpertParkmaster.Core
         private Rigidbody2D body;
         private CarWheelSet wheelSet;
         private bool isPlayer;
-        private float hazardCooldown;
+        private readonly Dictionary<EntityId, float> hazardLatch = new Dictionary<EntityId, float>();
+        private readonly List<EntityId> hazardLatchKeys = new List<EntityId>(4);
+        private const float HazardRearmSeconds = 0.4f;
 
         /// <summary>True when this is the student car (Dynamic). False = parked lead.</summary>
         public bool IsPlayer => isPlayer;
@@ -169,9 +172,30 @@ namespace ExpertParkmaster.Core
 
         private void FixedUpdate()
         {
-            if (hazardCooldown > 0f)
+            if (!isPlayer || hazardLatch.Count == 0)
             {
-                hazardCooldown -= Time.fixedDeltaTime;
+                return;
+            }
+
+            float step = Time.fixedDeltaTime;
+            hazardLatchKeys.Clear();
+            foreach (KeyValuePair<EntityId, float> pair in hazardLatch)
+            {
+                hazardLatchKeys.Add(pair.Key);
+            }
+
+            for (int i = 0; i < hazardLatchKeys.Count; i++)
+            {
+                EntityId key = hazardLatchKeys[i];
+                float remaining = hazardLatch[key] - step;
+                if (remaining <= 0f)
+                {
+                    hazardLatch.Remove(key);
+                }
+                else
+                {
+                    hazardLatch[key] = remaining;
+                }
             }
         }
 
@@ -201,8 +225,16 @@ namespace ExpertParkmaster.Core
         /// <summary>Map a solid collider to curb / crash and raise event + session fail.</summary>
         private void TryReportHazardFromCollider(Collider2D other)
         {
-            if (other == null || other.isTrigger || hazardCooldown > 0f)
+            if (other == null || other.isTrigger)
             {
+                return;
+            }
+
+            EntityId key = HazardBodyKey(other);
+            if (hazardLatch.ContainsKey(key))
+            {
+                // Still against the same car or curb. One bang per hit.
+                hazardLatch[key] = HazardRearmSeconds;
                 return;
             }
 
@@ -212,12 +244,35 @@ namespace ExpertParkmaster.Core
                 return;
             }
 
-            hazardCooldown = 0.45f;
+            hazardLatch[key] = HazardRearmSeconds;
             Debug.Log($"[Car] Solid contact → '{label}' vs {other.name}");
             SolidHazardHit?.Invoke(this, label);
 
             // Event object path: bus → FailFlow → Lives → fail screen.
             GameplayBus.Ensure().RaiseHazard(label);
+        }
+
+        /// <summary>One lead car or one curb, even when several boxes touch.</summary>
+        private static EntityId HazardBodyKey(Collider2D other)
+        {
+            CarVehicle car = other.GetComponentInParent<CarVehicle>();
+            if (car != null)
+            {
+                return car.GetEntityId();
+            }
+
+            Curb curb = other.GetComponentInParent<Curb>();
+            if (curb != null)
+            {
+                return curb.GetEntityId();
+            }
+
+            if (other.attachedRigidbody != null)
+            {
+                return other.attachedRigidbody.GetEntityId();
+            }
+
+            return other.transform.root.GetEntityId();
         }
 
         /// <summary>

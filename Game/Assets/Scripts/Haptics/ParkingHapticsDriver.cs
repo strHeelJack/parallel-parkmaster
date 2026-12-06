@@ -224,7 +224,7 @@ namespace ExpertParkmaster.Haptics
                 if (HapticSettings.Enabled)
                 {
                     burstRoutine = StartCoroutine(
-                        AbrasiveBurst(crashBurstCount, crashMs, crashAmp, crashBurstGap));
+                        AbrasiveBurst(1, crashMs, crashAmp, crashBurstGap));
                 }
 
                 Debug.Log("[Feel] crash (abrasive)");
